@@ -1,0 +1,131 @@
+
+{
+    "$help": "https://aka.ms/terminal-documentation",
+    "$schema": "https://aka.ms/terminal-profiles-schema",
+    "actions": [],
+    "copyOnSelect": true,
+    "defaultProfile": "{1a3de92d-2bd4-4531-bd06-0156d92411f9}",
+    "disableAnimations": true,
+    "keybindings":
+    [
+        {
+            "id": "Terminal.SplitPaneRight",
+            "keys": "ctrl+\\"
+        },
+        {
+            "id": "Terminal.SplitPaneDown",
+            "keys": "ctrl+minus"
+        },
+        {
+            "id": "User.sendInput.8F63D3A9",
+            "keys": "shift+enter"
+        },
+        {
+            "id": "Terminal.CopyToClipboard",
+            "keys": "ctrl+shift+c"
+        },
+        {
+            "id": "Terminal.PasteFromClipboard",
+            "keys": "ctrl+shift+v"
+        },
+        {
+            "id": "Terminal.FindText",
+            "keys": "ctrl+shift+f"
+        },        
+        {
+            "id": null,
+            "keys": "alt+right"
+        },
+
+        {
+            "id": null,
+            "keys": "alt+left"
+        },
+        {
+            "id": null,
+            "keys": "alt+up"
+        },
+        {
+            "id": null,
+            "keys": "alt+down"
+        }
+    ],
+    "launchMode": "maximized",
+    "newTabMenu":
+    [
+        {
+            "type": "remainingProfiles"
+        }
+    ],
+    "profiles":
+    {
+        "defaults":
+        {
+            "bellStyle": "none",
+            "closeOnExit": "never",
+            "colorScheme": "Catppuccin Mocha",
+            "cursorShape": "filledBox",
+            "font":
+            {
+                "face": "CaskaydiaCove Nerd Font",
+                "size": 10
+            },
+            "historySize": 200000,
+            "opacity": 100,
+            "padding": "8,6,8,6",
+            "scrollbarState": "hidden",
+            "startingDirectory": "~",
+            "useAcrylic": true
+        },
+        "list":
+        [
+            {
+                "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe -NoLogo",
+                "cursorColor": "#E5E5E5",
+                "guid": "{1a3de92d-2bd4-4531-bd06-0156d92411f9}",
+                "icon": "ms-appx:///ProfileIcons/pwsh.png",
+                "name": "PS7",
+                "tabTitle": "PS7"
+            },
+            {
+                "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe -NoLogo",
+                "elevate": true,
+                "guid": "{1a3de92d-2bd4-4531-bd06-0156d92422f9}",
+                "icon": "ms-appx:///ProfileIcons/pwsh.png",
+                "name": "PS7 (Admin)",
+                "tabTitle": "PS7 (Admin)"
+            }
+        ]
+    },
+    "schemes":
+    [
+        {
+            "background": "#1E1E2E",
+            "black": "#45475A",
+            "blue": "#89B4FA",
+            "brightBlack": "#585B70",
+            "brightBlue": "#89B4FA",
+            "brightCyan": "#94E2D5",
+            "brightGreen": "#A6E3A1",
+            "brightPurple": "#F5C2E7",
+            "brightRed": "#F38BA8",
+            "brightWhite": "#A6ADC8",
+            "brightYellow": "#F9E2AF",
+            "cursorColor": "#F5E0DC",
+            "cyan": "#94E2D5",
+            "foreground": "#CDD6F4",
+            "green": "#A6E3A1",
+            "name": "Catppuccin Mocha",
+            "purple": "#F5C2E7",
+            "red": "#F38BA8",
+            "selectionBackground": "#585B70",
+            "white": "#BAC2DE",
+            "yellow": "#F9E2AF"
+        }
+    ],
+    "showTerminalTitleInTitlebar": false,
+    "tabSwitcherMode": "inOrder",
+    "themes": [],
+    "useAcrylicInTabRow": true,
+    "windowingBehavior": "useAnyExisting"
+}

@@ -1,0 +1,163 @@
+[
+  // ---------- Editor window management ----------
+  {
+    "key": "ctrl+w o",
+    "command": "workbench.action.closeOtherEditors",
+    "when": "editorTextFocus && neovim.mode == normal"
+  },
+  {
+    "key": "ctrl+w q",
+    "command": "workbench.action.closeActiveEditor",
+    "when": "editorTextFocus && neovim.mode == normal"
+  },
+  // ---------- Line movement ----------
+  {
+    "key": "alt+j",
+    "command": "editor.action.moveLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "alt+down",
+    "command": "-editor.action.moveLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "alt+k",
+    "command": "editor.action.moveLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "alt+up",
+    "command": "-editor.action.moveLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  // ---------- Sidebar ----------
+  {
+    "key": "ctrl+b",
+    "command": "-workbench.action.toggleSidebarVisibility"
+  },
+  {
+    "key": "ctrl+shift+b",
+    "command": "workbench.action.toggleSidebarVisibility"
+  },
+  // ---------- Git Graph ----------
+  {
+    "key": "ctrl+alt+g",
+    "command": "-workbench.action.terminal.sendSequence",
+    "when": "terminalFocus"
+  },
+  {
+    "key": "ctrl+alt+r",
+    "command": "git-graph.view",
+    "when": "!terminalFocus && !inputFocus"
+  },
+  // ---------- Diff view mode ----------
+  {
+    "key": "ctrl+alt+d",
+    "command": "toggle.diff.renderSideBySide",
+    "when": "!terminalFocus && !inputFocus"
+  },
+  // ---------- Hover ----------
+  {
+    "key": "alt+enter",
+    "command": "-search.action.openInEditor",
+    "when": "hasSearchResult && searchViewletFocus"
+  },
+  {
+    "key": "alt+enter",
+    "command": "editor.action.quickFix",
+    "when": "editorHasCodeActionsProvider && textInputFocus && !editorReadonly"
+  },
+  // ---------- Merge editor ----------
+  {
+    "key": "alt+down",
+    "command": "merge-conflict.next",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "alt+up",
+    "command": "merge-conflict.previous",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "alt+right",
+    "command": "merge-conflict.accept.incoming",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "alt+left",
+    "command": "merge-conflict.accept.current",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "shift+alt+right",
+    "command": "merge-conflict.accept.all-incoming",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "shift+alt+left",
+    "command": "merge-conflict.accept.all-current",
+    "when": "isMergeEditor && editorTextFocus"
+  },
+  {
+    "key": "shift+alt+right",
+    "command": "-editor.action.smartSelect.expand",
+    "when": "editorTextFocus"
+  },
+  {
+    "key": "shift+alt+left",
+    "command": "-editor.action.smartSelect.shrink",
+    "when": "editorTextFocus"
+  },
+  // ---------- Diff navigation ----------
+  {
+    "key": "alt+down",
+    "command": "multiDiffEditor.goToNextChange",
+    "when": "activeEditor == 'multiDiffEditor'"
+  },
+  {
+    "key": "alt+up",
+    "command": "multiDiffEditor.goToPreviousChange",
+    "when": "activeEditor == 'multiDiffEditor'"
+  },
+  {
+    "key": "alt+down",
+    "command": "workbench.action.compareEditor.nextChange",
+    "when": "editorTextFocus && inDiffEditor && !isMergeEditor"
+  },
+  {
+    "key": "alt+up",
+    "command": "workbench.action.compareEditor.previousChange",
+    "when": "editorTextFocus && inDiffEditor && !isMergeEditor"
+  },
+  {
+    "key": "alt+f5",
+    "command": "-workbench.action.compareEditor.nextChange",
+    "when": "editorTextFocus && inDiffEditor"
+  },
+  {
+    "key": "shift+alt+f5",
+    "command": "-workbench.action.compareEditor.previousChange",
+    "when": "editorTextFocus && inDiffEditor"
+  },
+  {
+    "key": "alt+down",
+    "command": "workbench.action.editor.nextChange",
+    "when": "editorTextFocus && !inDiffEditor && !isMergeEditor && quickDiffDecorationCount != '0'"
+  },
+  {
+    "key": "alt+up",
+    "command": "workbench.action.editor.previousChange",
+    "when": "editorTextFocus && !inDiffEditor && !isMergeEditor && quickDiffDecorationCount != '0'"
+  },
+  {
+    "key": "alt+f5",
+    "command": "-workbench.action.editor.nextChange",
+    "when": "editorTextFocus && quickDiffDecorationCount != '0'"
+  },
+  {
+    "key": "shift+alt+f5",
+    "command": "-workbench.action.editor.previousChange",
+    "when": "editorTextFocus && quickDiffDecorationCount != '0'"
+  },
+]

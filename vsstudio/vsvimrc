@@ -1,0 +1,137 @@
+" VsVim: shared editing conventions with Neovim / LazyVim.
+" Visual Studio owns indentation, formatting and Ctrl+S.
+
+let mapleader=" "
+set clipboard=unnamed,unnamedplus
+set number
+set relativenumber
+set cursorline
+set scrolloff=8
+set ignorecase
+set smartcase
+set incsearch
+set nohlsearch
+set timeoutlen=500
+
+" Editing ---------------------------------------------------------------
+nnoremap x       "_x
+nnoremap X       "_X
+nnoremap <Del>   "_x
+xnoremap p       "_dP
+xnoremap <       <gv
+xnoremap >       >gv
+
+nnoremap J       mzJ`z
+nnoremap Y       y$
+nnoremap <C-d>   <C-d>zz
+nnoremap <C-u>   <C-u>zz
+inoremap ,       ,<C-g>u
+inoremap .       .<C-g>u
+
+" VsVim cannot evaluate Neovim's expression mappings: searches stay native.
+" After ?, n continues backward and N goes forward.
+nnoremap n       nzzzv
+nnoremap N       Nzzzv
+nnoremap <leader>ur :nohlsearch<CR>
+
+" :put forces whole-line insertion for either linewise or characterwise text.
+" These helpers use the default register; use native p/P for named registers.
+nnoremap ]p      m`:put<CR>``
+nnoremap [p      m`:put!<CR>``
+nnoremap ]<Space> m`o<Esc>``
+nnoremap [<Space> m`O<Esc>``
+
+" Document / window navigation -----------------------------------------
+nnoremap <S-h>   gT
+nnoremap <S-l>   gt
+nnoremap [b      gT
+nnoremap ]b      gt
+nnoremap <leader>bb <C-^>
+nnoremap <leader>bd :vsc Window.CloseDocumentWindow<CR>
+nnoremap <leader>bo :vsc File.CloseOtherTabs<CR>
+
+nnoremap <C-h>   <C-w>h
+nnoremap <C-j>   <C-w>j
+nnoremap <C-k>   <C-w>k
+nnoremap <C-l>   <C-w>l
+nnoremap <C-w>q  :vsc Window.CloseDocumentWindow<CR>
+nnoremap <C-w>o  :vsc File.CloseOtherTabs<CR>
+nnoremap <C-w>v  :vsc Window.NewVerticalTabGroup<CR>
+nnoremap <C-w>s  :vsc Window.NewHorizontalTabGroup<CR>
+nnoremap <leader>wd :vsc Window.CloseDocumentWindow<CR>
+nnoremap <leader>w- :vsc Window.NewHorizontalTabGroup<CR>
+nnoremap <leader>w\| :vsc Window.NewVerticalTabGroup<CR>
+
+" Code navigation -------------------------------------------------------
+nnoremap g;      :vsc Edit.GoToLastEditLocation<CR>
+nnoremap gb      :vsc Edit.GoToBase<CR>
+nnoremap gd      :vsc Edit.GoToDefinition<CR>
+nnoremap gI      :vsc Edit.GoToImplementation<CR>
+nnoremap gp      :vsc Edit.PeekDefinition<CR>
+nnoremap gr      :vsc Edit.FindAllReferences<CR>
+nnoremap K       :vsc Edit.QuickInfo<CR>
+nnoremap <C-o>   :vsc View.NavigateBackward<CR>
+nnoremap <C-i>   :vsc View.NavigateForward<CR>
+nnoremap <C-r>   :vsc Edit.Redo<CR>
+nnoremap <C-S-t> :vsc Edit.GoToSymbol<CR>
+nnoremap <C-S-p> :vsc Window.QuickLaunch<CR>
+
+" Diagnostics / changes -------------------------------------------------
+nnoremap ]d      :vsc Edit.GoToNextIssueInFile<CR>
+nnoremap [d      :vsc Edit.GoToPreviousIssueInFile<CR>
+nnoremap ]e      :vsc View.NextError<CR>
+nnoremap [e      :vsc View.PreviousError<CR>
+nnoremap ]E      :vsc View.NextError<CR>
+nnoremap [E      :vsc View.PreviousError<CR>
+nnoremap ]m      :vsc Edit.NextMethod<CR>
+nnoremap [m      :vsc Edit.PreviousMethod<CR>
+nnoremap ]c      :vsc Diff.NextDifference<CR>
+nnoremap [c      :vsc Diff.PreviousDifference<CR>
+nnoremap <A-Down> :vsc Diff.NextDifference<CR>
+nnoremap <A-Up>  :vsc Diff.PreviousDifference<CR>
+nnoremap <leader>xx :vsc View.ErrorList<CR>
+nnoremap <leader>xX :vsc View.ErrorList<CR>
+
+" Code actions / editing -------------------------------------------------
+nnoremap <A-j>   :vsc Edit.MoveSelectedLinesDown<CR>
+nnoremap <A-k>   :vsc Edit.MoveSelectedLinesUp<CR>
+xnoremap <A-j>   :vsc Edit.MoveSelectedLinesDown<CR>
+xnoremap <A-k>   :vsc Edit.MoveSelectedLinesUp<CR>
+nnoremap gcc     :vsc Edit.ToggleLineComment<CR>
+xnoremap gc      :vsc Edit.ToggleLineComment<CR>
+xnoremap gC      :vsc Edit.ToggleBlockComment<CR>
+
+nnoremap <A-Enter> :vsc View.QuickActions<CR>
+xnoremap <A-Enter> :vsc View.QuickActions<CR>
+nnoremap <leader>ca :vsc View.QuickActions<CR>
+xnoremap <leader>ca :vsc View.QuickActions<CR>
+nnoremap <leader>cf :vsc Edit.FormatDocument<CR>
+xnoremap <leader>cf :vsc Edit.FormatSelection<CR>
+nnoremap <leader>cr :vsc Refactor.Rename<CR>
+nnoremap <leader>cm :vsc ManageExtensions<CR>
+nnoremap <leader>cv :vsc View.ViewCode<CR>
+
+" Files / search --------------------------------------------------------
+nnoremap <leader><space> :vsc Edit.GoToFile<CR>
+nnoremap <leader>ff :vsc Edit.GoToFile<CR>
+nnoremap <leader>fr :vsc Edit.GoToRecentFile<CR>
+nnoremap <leader>fo :vsc File.OpenFile<CR>
+nnoremap <leader>fF :vsc File.OpenFolder<CR>
+nnoremap <leader>fx :vsc File.OpenContainingFolder<CR>
+nnoremap <leader>/  :vsc Edit.FindInFiles<CR>
+nnoremap <leader>sg :vsc Edit.FindInFiles<CR>
+nnoremap <leader>sw :vsc Edit.FindInFiles<CR>
+nnoremap <leader>sb :vsc Edit.Find<CR>
+nnoremap <leader>ss :vsc Edit.GoToSymbol<CR>
+nnoremap <leader>sS :vsc Edit.NavigateTo<CR>
+nnoremap <leader>e  :vsc View.SolutionExplorer<CR>
+nnoremap <leader>E  :vsc View.TrackActivityInSolutionExplorer<CR>
+
+" Git / AI / tools ------------------------------------------------------
+nnoremap <leader>fp :vsc View.Repository<CR>
+nnoremap <leader>gg :vsc View.GitWindow<CR>
+nnoremap <leader>gr :vsc View.GitRepositoryWindow<CR>
+nnoremap <leader>gs :vsc Team.Git.GoToGitChanges<CR>
+nnoremap <leader>aa :vsc View.GitHub.Copilot.Chat<CR>
+nnoremap <leader>te :vsc View.TfsTeamExplorer<CR>
+nnoremap <leader>tt :vsc TestExplorer.ShowTestExplorer<CR>
