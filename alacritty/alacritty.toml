@@ -1,5 +1,5 @@
 ﻿[general]
-import = ["~/AppData/Roaming/alacritty/themes/catppuccin-mocha.toml"]
+import = ["themes/catppuccin-mocha.toml"]
 
 [font]
 size = 10.0
@@ -17,15 +17,15 @@ args = [
     "-NoLogo",
     "-NoProfile",
     "-Command",
-    "$env:Path = ($env:Path -split ';' | Where-Object { $_.TrimEnd('\\') -ine '{{PATH_DROP_TOML}}' }) -join ';'; & \"$env:SystemRoot\\System32\\wsl.exe\" --cd '~' --exec tmux new-session -A -s main; exit $LASTEXITCODE"
+    "$env:Path = ($env:Path -split ';' | Where-Object { $_.TrimEnd('\\') -ine '{{PATH_DROP_TOML}}' }) -join ';'; $folder = (Split-Path -Leaf (Get-Location)); & \"$env:SystemRoot\\System32\\wsl.exe\" --exec tmux new-session -A -s main -n \"$folder\"; exit $LASTEXITCODE"
 ]
 
 [window]
 dynamic_title = false
-opacity = 0.95
+opacity = 1.0
 
 [keyboard]
 bindings = [
     { key = "C", mods = "Control|Shift", action = "Copy" },
-    { key = "V", mods = "Control|Shift", action = "Paste" }
+    { key = "V", mods = "Control|Shift", action = "Paste" },
 ]

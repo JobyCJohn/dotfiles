@@ -1,6 +1,42 @@
-# Keep text files consistent across platforms.
-* text=auto eol=lf
+# Auto-detect text files and normalize stored line endings to LF
+* text=auto
 
-# Windows command scripts require CRLF.
-*.bat text eol=crlf
-*.cmd text eol=crlf
+# PowerShell files: force Windows CRLF on checkout
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+
+# Cross-platform scripts & shell files: force Unix LF
+*.sh   text eol=lf
+*.bash text eol=lf
+
+# Config, data, and documentation: force LF across all OSes
+*.json text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.toml text eol=lf
+*.xml  text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Windows batch scripts (if used alongside PowerShell)
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary files: prevent line-ending conversion or text diffs
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.pdf  binary
+*.zip  binary
+*.7z   binary
+*.tar  binary
+*.gz   binary
+*.exe  binary
+*.dll  binary
+*.nupkg binary
