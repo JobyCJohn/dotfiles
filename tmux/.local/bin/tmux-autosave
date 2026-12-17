@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs from status-right on every status refresh and saves the session with
+# tmux-resurrect at most every 15 minutes. Replaces tmux-continuum's autosave
+# without loading continuum.tmux. Must print nothing: its output lands in the status bar.
+set -uo pipefail
+
+interval=$((15 * 60))
+now=$(date +%s)
+
+exec 9>"/tmp/tmux-autosave-$(id -u).lock"
+flock -n 9 || exit 0
+
+last=$(tmux show-option -gqv @autosave-last)
+if [[ -z "$last" ]]; then
+    # First tick after server start: don't overwrite the last save before it can be restored.
+    tmux set-option -g @autosave-last "$now"
+    exit 0
+fi
+(( now - last >= interval )) || exit 0
+
+save=$(tmux show-option -gqv @resurrect-save-script-path)
+[[ -n "$save" ]] || exit 0
+tmux set-option -g @autosave-last "$now"
+"$save" quiet >/dev/null 2>&1 &

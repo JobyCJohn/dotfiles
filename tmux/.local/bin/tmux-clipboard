@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+action="${1:?Usage: tmux-clipboard copy|paste pane-id}"
+pane="${2:?Usage: tmux-clipboard copy|paste pane-id}"
+pwsh="/mnt/c/Program Files/PowerShell/7/pwsh.exe"
+encoding='[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); $ErrorActionPreference = "Stop"; '
+
+report_error() {
+    printf 'Windows clipboard %s failed for pane %s.\n' "$action" "$pane" >&2
+    tmux display-message -t "$pane" "Windows clipboard $action failed; see the command error." ||
+        printf 'Unable to display the clipboard error in tmux.\n' >&2
+}
+trap 'report_error' ERR
+
+case "$action" in
+    copy)
+        "$pwsh" -NoLogo -NoProfile -NonInteractive -Command \
+            "${encoding}Set-Clipboard -Value ([Console]::In.ReadToEnd())"
+        ;;
+    paste)
+        temporary=$(mktemp)
+        buffer="mouse-clipboard-$$"
+        buffer_loaded=false
+        cleanup() {
+            rm -- "$temporary"
+            if "$buffer_loaded"; then
+                tmux delete-buffer -b "$buffer" ||
+                    printf 'Unable to delete clipboard buffer %s.\n' "$buffer" >&2
+            fi
+        }
+        trap cleanup EXIT
+
+        "$pwsh" -NoLogo -NoProfile -NonInteractive -Command \
+            "${encoding}\$text = Get-Clipboard -Raw; if (\$null -ne \$text) { [Console]::Write(\$text.Replace(\"\`r\`n\", \"\`n\")) }" \
+            > "$temporary"
+        if [[ -s "$temporary" ]]; then
+            tmux load-buffer -b "$buffer" "$temporary"
+            buffer_loaded=true
+            tmux copy-mode -q -t "$pane"
+            tmux paste-buffer -p -b "$buffer" -t "$pane"
+        fi
+        ;;
+    *)
+        printf 'Unknown clipboard action: %s\n' "$action" >&2
+        exit 1
+        ;;
+esac

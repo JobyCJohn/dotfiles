@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+# Grab the path from the specific tmux pane if available
+target_path=""
+if [ -n "$TMUX_PANE" ]; then
+    target_path=$(tmux display-message -p -t "$TMUX_PANE" '#{pane_current_path}' 2>/dev/null)
+fi
+
+# Fall back to PWD if needed
+target_path="${target_path:-$PWD}"
+win_path=$(wslpath -w "$target_path" 2>/dev/null)
+
+# Forward the pane ID to Windows PowerShell for per-pane directory updates.
+case ":${WSLENV:-}:" in
+    *:TMUX_PANE:*|*:TMUX_PANE/*:*) ;;
+    *) export WSLENV="${WSLENV:+$WSLENV:}TMUX_PANE" ;;
+esac
+
+if [ -n "$win_path" ]; then
+    exec "/mnt/c/Program Files/PowerShell/7/pwsh.exe" -NoLogo -WorkingDirectory "$win_path"
+else
+    exec "/mnt/c/Program Files/PowerShell/7/pwsh.exe" -NoLogo
+fi

@@ -1,29 +1,22 @@
 [
-  // ---------- Editor window management ----------
+  // editor window management
   {
     "key": "ctrl+w o",
-    "command": "workbench.action.closeOtherEditors",
-    "when": "editorTextFocus && neovim.mode == normal"
+    "command": "workbench.action.closeOtherEditors"
   },
   {
     "key": "ctrl+w q",
-    "command": "workbench.action.closeActiveEditor",
-    "when": "editorTextFocus && neovim.mode == normal"
+    "command": "workbench.action.closeActiveEditor"
   },
-  // ---------- Line movement ----------
-  {
-    "key": "alt+j",
-    "command": "editor.action.moveLinesDownAction",
-    "when": "editorTextFocus && !editorReadonly"
-  },
+  // move current line up/down
   {
     "key": "alt+down",
     "command": "-editor.action.moveLinesDownAction",
     "when": "editorTextFocus && !editorReadonly"
   },
   {
-    "key": "alt+k",
-    "command": "editor.action.moveLinesUpAction",
+    "key": "alt+j",
+    "command": "editor.action.moveLinesDownAction",
     "when": "editorTextFocus && !editorReadonly"
   },
   {
@@ -31,7 +24,51 @@
     "command": "-editor.action.moveLinesUpAction",
     "when": "editorTextFocus && !editorReadonly"
   },
-  // ---------- Sidebar ----------
+  {
+    "key": "alt+k",
+    "command": "editor.action.moveLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  // navigate backward/forward
+  {
+    "key": "alt+right",
+    "command": "-workbench.action.navigateForward",
+    "when": "canNavigateForward"
+  },
+  {
+    "key": "ctrl+i",
+    "command": "workbench.action.navigateForward",
+    "when": "canNavigateForward"
+  },
+  {
+    "key": "ctrl+o",
+    "command": "-workbench.action.files.openFile",
+    "when": "true"
+  },
+  {
+    "key": "alt+left",
+    "command": "-workbench.action.navigateBack",
+    "when": "canNavigateBack"
+  },
+  {
+    "key": "ctrl+o",
+    "command": "workbench.action.navigateBack",
+    "when": "canNavigateBack"
+  },
+  // configure quick open to Ctrl+T
+  {
+    "key": "ctrl+t",
+    "command": "-workbench.action.showAllSymbols"
+  },
+  {
+    "key": "ctrl+p",
+    "command": "-workbench.action.quickOpen"
+  },
+  {
+    "key": "ctrl+t",
+    "command": "workbench.action.quickOpen",
+  },
+  // toggle sidebar visibility
   {
     "key": "ctrl+b",
     "command": "-workbench.action.toggleSidebarVisibility"
@@ -40,24 +77,7 @@
     "key": "ctrl+shift+b",
     "command": "workbench.action.toggleSidebarVisibility"
   },
-  // ---------- Git Graph ----------
-  {
-    "key": "ctrl+alt+g",
-    "command": "-workbench.action.terminal.sendSequence",
-    "when": "terminalFocus"
-  },
-  {
-    "key": "ctrl+alt+r",
-    "command": "git-graph.view",
-    "when": "!terminalFocus && !inputFocus"
-  },
-  // ---------- Diff view mode ----------
-  {
-    "key": "ctrl+alt+d",
-    "command": "toggle.diff.renderSideBySide",
-    "when": "!terminalFocus && !inputFocus"
-  },
-  // ---------- Hover ----------
+  // quick fixes and hover
   {
     "key": "alt+enter",
     "command": "-search.action.openInEditor",
@@ -68,7 +88,12 @@
     "command": "editor.action.quickFix",
     "when": "editorHasCodeActionsProvider && textInputFocus && !editorReadonly"
   },
-  // ---------- Merge editor ----------
+  {
+    "key": "shift+k",
+    "command": "editor.action.showHover",
+    "when": "editorTextFocus"
+  },
+  // merge editor
   {
     "key": "alt+down",
     "command": "merge-conflict.next",
@@ -109,7 +134,7 @@
     "command": "-editor.action.smartSelect.shrink",
     "when": "editorTextFocus"
   },
-  // ---------- Diff navigation ----------
+  // diff editor
   {
     "key": "alt+down",
     "command": "multiDiffEditor.goToNextChange",
@@ -160,4 +185,8 @@
     "command": "-workbench.action.editor.previousChange",
     "when": "editorTextFocus && quickDiffDecorationCount != '0'"
   },
+  {
+    "key": "ctrl+alt+g",
+    "command": "git-graph.view"
+  }
 ]

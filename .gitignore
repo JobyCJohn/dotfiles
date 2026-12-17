@@ -1,1 +1,3 @@
 /.DS_Store
+# The global gitignore ignores **/bin/; these are the WSL helper scripts.
+!/tmux/.local/bin/

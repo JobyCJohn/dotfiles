@@ -1,5 +1,6 @@
 ﻿[general]
 import = ["themes/catppuccin-mocha.toml"]
+working_directory = "D:/DEV-EXT/workspace"
 
 [font]
 size = 10.0
@@ -11,18 +12,20 @@ history = 50000
 [selection]
 save_to_clipboard = true
 
-[terminal.shell]
-program = "C:/Program Files/PowerShell/7/pwsh.exe"
-args = [
-    "-NoLogo",
-    "-NoProfile",
-    "-Command",
-    "$env:Path = ($env:Path -split ';' | Where-Object { $_.TrimEnd('\\') -ine '{{PATH_DROP_TOML}}' }) -join ';'; $folder = (Split-Path -Leaf (Get-Location)); & \"$env:SystemRoot\\System32\\wsl.exe\" --exec tmux new-session -A -s main -n \"$folder\"; exit $LASTEXITCODE"
+[mouse]
+bindings = [
+    { mouse = "Right", action = "Paste" },
 ]
+
+[terminal.shell]
+# Backslashes required: cmd.exe misparses its own path as switches when it contains "/".
+program = 'C:\Windows\System32\cmd.exe'
+args = ["/d", "/c", "%APPDATA%\\alacritty\\launch-tmux.cmd"]
 
 [window]
 dynamic_title = false
 opacity = 1.0
+startup_mode = "Maximized"
 
 [keyboard]
 bindings = [
