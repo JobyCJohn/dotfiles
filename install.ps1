@@ -1,10 +1,14 @@
 <#
 Links the terminal setup in this repo into place:
-  Alacritty -> launch-tmux.cmd -> WSL tmux (session "main") -> every pane runs Windows pwsh.
+  Alacritty -> launch-zellij.cmd -> native Zellij (session "main") -> every pane runs Windows pwsh.
+  (launch-tmux.cmd -> WSL tmux is kept as the alternative; switch it in alacritty.toml.)
   - %APPDATA%\alacritty\*  (each file)       -> alacritty\
+  - %APPDATA%\Zellij\config (folder)         -> zellij\  (config.kdl, keybinds\tmux.kdl)
   - Documents\PowerShell\<profile>           -> terminal-pwsh\Microsoft.PowerShell_profile.ps1
+  - ~\.oh-my-posh\spaceship.omp.json        -> oh-my-posh\  (prompt; sets the tab title to the folder)
+  - oh-my-posh.exe from the GitHub release, not the winget MSIX (oh-my-posh\install-omp.ps1; re-run to update)
   - WSL ~/.tmux.conf, ~/.local/bin/tmux-*    -> tmux\   (via wsl\install.sh)
-  - HKCU Run "WSL-tmux-prestart": starts WSL + tmux hidden at logon
+  - HKCU Run "WSL-tmux-prestart" is removed: WSL and tmux no longer start at logon
 nvim is not handled here (separate repo).
 
 Needs Developer Mode (symlinks without admin), PowerShell 7, WSL with tmux, Alacritty.
@@ -36,28 +40,23 @@ $alacritty = Join-Path $repo 'alacritty'
 Get-ChildItem $alacritty -Recurse -File | ForEach-Object {
     Set-Link (Join-Path $env:APPDATA ('alacritty' + $_.FullName.Substring($alacritty.Length))) $_.FullName
 }
+# Whole folder, so whatever Zellij writes there (settings screen, new keybind presets) lands in the repo.
+Set-Link (Join-Path $env:APPDATA 'Zellij\config') (Join-Path $repo 'zellij')
 $profilePath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Microsoft.PowerShell_profile.ps1'
 Set-Link $profilePath (Join-Path $repo 'terminal-pwsh\Microsoft.PowerShell_profile.ps1')
+Set-Link (Join-Path $HOME '.oh-my-posh\spaceship.omp.json') (Join-Path $repo 'oh-my-posh\spaceship.omp.json')
+& (Join-Path $repo 'oh-my-posh\install-omp.ps1')
 
 $wslRepo = (& wsl.exe -d $Distro -e wslpath -a $repo.Replace('\', '/')).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $wslRepo) { throw "WSL distro '$Distro' is not available." }
 & wsl.exe -d $Distro -e bash "$wslRepo/wsl/install.sh" $stamp
 if ($LASTEXITCODE -ne 0) { throw 'wsl/install.sh failed.' }
 
-# Pre-start: wslg.exe is windowless and needs the "--" form (--exec makes it exit -1).
-# "sleep infinity" keeps a WSL client connected; the pwsh panes survive closing Alacritty
-# only while the tmux server is owned by this client, not by Alacritty's wsl.exe.
-$wslg = Join-Path $env:ProgramFiles 'WSL\wslg.exe'
-if (Test-Path $wslg) {
-    $wslHome = (& wsl.exe -d $Distro -e wslpath -a $env:USERPROFILE.Replace('\', '/')).Trim()
-    $value = "`"$wslg`" -d $Distro -- sh -c `"tmux new-session -d -s main -c '$wslHome'; exec sleep infinity`""
-    $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-    if ((Get-ItemProperty $run -Name 'WSL-tmux-prestart' -ErrorAction SilentlyContinue).'WSL-tmux-prestart' -eq $value) {
-        'ok      logon pre-start'
-    } else {
-        Set-ItemProperty $run -Name 'WSL-tmux-prestart' -Value $value
-        "set     logon pre-start: $value"
-    }
+# Zellij runs natively, so the old WSL + tmux logon pre-start is no longer wanted.
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (Get-ItemProperty $run -Name 'WSL-tmux-prestart' -ErrorAction SilentlyContinue) {
+    Remove-ItemProperty $run -Name 'WSL-tmux-prestart'
+    'removed logon pre-start'
 } else {
-    "note    $wslg not found (Store version of WSL needed); logon pre-start skipped"
+    'ok      no logon pre-start'
 }

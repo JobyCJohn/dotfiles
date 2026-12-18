@@ -1,0 +1,49 @@
+// tmux-style bindings from keybinds/tmux.kdl (Ctrl+a prefix, as in tmux/.tmux.conf)
+keybinds preset="tmux" {
+}
+
+// Plugin aliases - can be used to change the implementation of Zellij
+// changing these requires a restart to take effect
+plugins {
+    about location="zellij:about"
+    compact-bar location="zellij:bars" {
+        role "compact-bar"
+    }
+    configuration location="zellij:configuration"
+    context-menu location="zellij:context-menu"
+    filepicker location="zellij:strider" {
+        cwd "/"
+    }
+    plugin-manager location="zellij:plugin-manager"
+    prompt location="zellij:prompt"
+    session-manager location="zellij:session-manager"
+    status-bar location="zellij:bars" {
+        role "status-bar"
+    }
+    strider location="zellij:strider"
+    tab-bar location="zellij:bars" {
+        role "tab-bar"
+    }
+    welcome-screen location="zellij:session-manager" {
+        welcome_screen true
+    }
+}
+
+// Plugins to load in the background when a new session starts
+// eg. "file:/path/to/my-plugin.wasm"
+// eg. "https://example.com/my-plugin.wasm"
+load_plugins {
+    zellij:bars {
+        role "link"
+    }
+}
+web_client {
+    font "monospace"
+}
+
+theme "catppuccin-mocha"
+default_shell "{{APPDATA_KDL}}\\Zellij\\config\\pwsh-nologo.cmd"
+default_layout "compact"
+scrollback_editor "nvim"
+post_command_discovery_hook "{{APPDATA_KDL}}\\Zellij\\config\\resurrect-hook.cmd"
+show_startup_tips false

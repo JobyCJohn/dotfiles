@@ -218,19 +218,23 @@ if ($interactiveConsole) {
             Set-PSReadLineOption -PredictionViewStyle InlineView
         }
 
+        # Catppuccin Mocha, matching Alacritty and Zellij.
+        # InlinePrediction is a fixed truecolor: the default relies on SGR dim, which renders too faint a difference here.
         Set-PSReadLineOption -Colors @{
-            Command   = '#eeeeee'
-            Parameter = '#ff9b71'
-            String    = '#8ae234'
-            Number    = '#fce94f'
-            Variable  = '#ad7fa8'
-            Operator  = '#eeeeee'
-            Keyword   = '#e95420'
-            Comment   = '#88807c'
-            Type      = '#8ae234'
-            Member    = '#729fcf'
-            Error     = '#ef2929'
-            Selection = "`e[48;2;94;39;80m`e[38;2;255;255;255m"
+            Command          = '#89b4fa'  # blue
+            Default          = '#cdd6f4'  # text
+            Parameter        = '#fab387'  # peach
+            String           = '#a6e3a1'  # green
+            Number           = '#fab387'  # peach
+            Variable         = '#cba6f7'  # mauve
+            Operator         = '#89dceb'  # sky
+            Keyword          = '#f38ba8'  # red
+            Type             = '#f9e2af'  # yellow
+            Member           = '#94e2d5'  # teal
+            Comment          = '#7f849c'  # overlay1
+            Error            = '#f38ba8'  # red
+            InlinePrediction = "`e[38;2;108;112;134;3m"                 # overlay0, italic
+            Selection        = "`e[48;2;69;71;90m`e[38;2;205;214;244m"  # surface1 bg, text fg
         }
     }
 
@@ -260,7 +264,7 @@ if ($interactiveConsole) {
                 # The init script only differs per run by POSH_SESSION_ID, so cache it and mint a new ID on load.
                 $ompCache = Get-ProfileCompletionCache -Exe oh-my-posh -Name 'oh-my-posh-init-v1' `
                     -Arguments @('init', 'pwsh', '--config', $ompConfig, '--print', '--eval') `
-                    -DependsOn @($ompConfig) `
+                    -DependsOn @((Get-Item -LiteralPath $ompConfig).ResolvedTarget) `
                     -Transform {
                     param($script)
                     $pattern = '\$env:POSH_SESSION_ID = "[0-9a-fA-F-]+";'

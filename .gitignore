@@ -1,3 +1,5 @@
 /.DS_Store
 # The global gitignore ignores **/bin/; these are the WSL helper scripts.
 !/tmux/.local/bin/
+# Zellij keeps the previous config here when its settings screen rewrites config.kdl.
+/zellij/*.bkp.kdl

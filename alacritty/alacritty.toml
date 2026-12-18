@@ -20,7 +20,7 @@ bindings = [
 [terminal.shell]
 # Backslashes required: cmd.exe misparses its own path as switches when it contains "/".
 program = 'C:\Windows\System32\cmd.exe'
-args = ["/d", "/c", "%APPDATA%\\alacritty\\launch-tmux.cmd"]
+args = ["/d", "/c", "%APPDATA%\\alacritty\\launch-zellij.cmd"]
 
 [window]
 dynamic_title = false
