@@ -48,5 +48,6 @@
   ],
   "final_space": true,
   "shell_integration": true,
+  "pwd": "osc99",
   "version": 3
 }
