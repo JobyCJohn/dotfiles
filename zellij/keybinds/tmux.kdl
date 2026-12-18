@@ -34,6 +34,7 @@ keybinds clear-defaults=true {
         bind "J" { Resize "Increase Down"; SwitchToMode "Resize"; }
         bind "K" { Resize "Increase Up"; SwitchToMode "Resize"; }
         bind "L" { Resize "Increase Right"; SwitchToMode "Resize"; }
+        bind "." { SwitchToMode "RenamePane"; PaneNameInput 0; }
         bind "z" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
         bind "x" { CloseFocus; SwitchToMode "Normal"; }
         bind "\\" { NewPane "Right"; SwitchToMode "Normal"; }
@@ -72,10 +73,12 @@ keybinds clear-defaults=true {
         bind "Esc" "[" { SwitchToMode "Scroll"; }
     }
     resize {
-        bind "h" "Left" "H" { Resize "Increase Left"; }
-        bind "j" "Down" "J" { Resize "Increase Down"; }
-        bind "k" "Up" "K" { Resize "Increase Up"; }
-        bind "l" "Right" "L" { Resize "Increase Right"; }
+        // Same keys as the prefix-H/J/K/L that entered this mode, so H H H repeats as in tmux
+        bind "H" { Resize "Increase Left"; }
+        bind "J" { Resize "Increase Down"; }
+        bind "K" { Resize "Increase Up"; }
+        bind "L" { Resize "Increase Right"; }
+        bind "Ctrl a" { SwitchToMode "Tmux"; }
         bind "Esc" "Enter" "Ctrl c" { SwitchToMode "Normal"; }
     }
     scroll {
