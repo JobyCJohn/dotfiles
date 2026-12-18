@@ -1,24 +1,27 @@
-
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
-    "actions": [],
+    "actions":
+    [
+        {
+            "command":
+            {
+                "action": "sendInput",
+                "input": "\u001bg"
+            },
+            "id": "User.SendAltG"
+        }
+    ],
+    "alwaysShowTabs": false,
+    "centerOnLaunch": true,
     "copyOnSelect": true,
     "defaultProfile": "{1a3de92d-2bd4-4531-bd06-0156d92411f9}",
     "disableAnimations": true,
     "keybindings":
     [
         {
-            "id": "Terminal.SplitPaneRight",
-            "keys": "ctrl+\\"
-        },
-        {
-            "id": "Terminal.SplitPaneDown",
-            "keys": "ctrl+minus"
-        },
-        {
-            "id": "User.sendInput.8F63D3A9",
-            "keys": "shift+enter"
+            "id": "User.SendAltG",
+            "keys": "alt+g"
         },
         {
             "id": "Terminal.CopyToClipboard",
@@ -31,26 +34,9 @@
         {
             "id": "Terminal.FindText",
             "keys": "ctrl+shift+f"
-        },        
-        {
-            "id": null,
-            "keys": "alt+right"
-        },
-
-        {
-            "id": null,
-            "keys": "alt+left"
-        },
-        {
-            "id": null,
-            "keys": "alt+up"
-        },
-        {
-            "id": null,
-            "keys": "alt+down"
         }
     ],
-    "launchMode": "maximized",
+    "launchMode": "default",
     "newTabMenu":
     [
         {
@@ -62,17 +48,19 @@
         "defaults":
         {
             "bellStyle": "none",
-            "closeOnExit": "never",
+            "closeOnExit": "always",
             "colorScheme": "Catppuccin Mocha",
+            "cursorColor": "#89B4FA",
             "cursorShape": "filledBox",
+            "experimental.retroTerminalEffect": false,
             "font":
             {
-                "face": "CaskaydiaCove Nerd Font",
+                "face": "MesloLGL Nerd Font Mono",
                 "size": 10
             },
-            "historySize": 200000,
+            "historySize": 50000,
             "opacity": 100,
-            "padding": "8,6,8,6",
+            "padding": "8,8,8,8",
             "scrollbarState": "hidden",
             "startingDirectory": "~",
             "useAcrylic": true
@@ -80,20 +68,26 @@
         "list":
         [
             {
-                "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe -NoLogo",
-                "cursorColor": "#E5E5E5",
+                "commandline": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoLogo",
                 "guid": "{1a3de92d-2bd4-4531-bd06-0156d92411f9}",
                 "icon": "ms-appx:///ProfileIcons/pwsh.png",
                 "name": "PS7",
                 "tabTitle": "PS7"
             },
             {
-                "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe -NoLogo",
+                "commandline": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoLogo",
                 "elevate": true,
                 "guid": "{1a3de92d-2bd4-4531-bd06-0156d92422f9}",
                 "icon": "ms-appx:///ProfileIcons/pwsh.png",
                 "name": "PS7 (Admin)",
                 "tabTitle": "PS7 (Admin)"
+            },
+            {
+                "commandline": "%SystemRoot%\\System32\\cmd.exe /d /c \"%APPDATA%\\alacritty\\launch-zellij.cmd\"",
+                "guid": "{cfef3833-56b8-4476-9296-ba99db46e607}",
+                "name": "Zellij",
+                "startingDirectory": "D:\\DEV-EXT\\workspace",
+                "tabTitle": "Zellij"
             }
         ]
     },
@@ -109,23 +103,24 @@
             "brightGreen": "#A6E3A1",
             "brightPurple": "#F5C2E7",
             "brightRed": "#F38BA8",
-            "brightWhite": "#A6ADC8",
+            "brightWhite": "#A6E6EF",
             "brightYellow": "#F9E2AF",
-            "cursorColor": "#F5E0DC",
+            "cursorColor": "#89B4FA",
             "cyan": "#94E2D5",
             "foreground": "#CDD6F4",
             "green": "#A6E3A1",
             "name": "Catppuccin Mocha",
             "purple": "#F5C2E7",
             "red": "#F38BA8",
-            "selectionBackground": "#585B70",
+            "selectionBackground": "#313244",
             "white": "#BAC2DE",
             "yellow": "#F9E2AF"
         }
     ],
+    "showTabsInTitlebar": true,
     "showTerminalTitleInTitlebar": false,
     "tabSwitcherMode": "inOrder",
     "themes": [],
-    "useAcrylicInTabRow": true,
+    "useAcrylicInTabRow": false,
     "windowingBehavior": "useAnyExisting"
 }
