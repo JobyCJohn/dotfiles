@@ -1,17 +1,18 @@
 <#
 Links the terminal setup in this repo into place:
   Alacritty -> launch-zellij.cmd -> native Zellij (session "main") -> every pane runs Windows pwsh.
-  (launch-tmux.cmd -> WSL tmux is kept as the alternative; switch it in alacritty.toml.)
+  Run `wsl` in a pane for Linux (zsh); WSL tmux is retired.
   - %APPDATA%\alacritty\*  (each file)       -> alacritty\
   - %APPDATA%\Zellij\config (folder)         -> zellij\  (config.kdl, keybinds\tmux.kdl)
   - Documents\PowerShell\<profile>           -> terminal-pwsh\Microsoft.PowerShell_profile.ps1
   - ~\.oh-my-posh\spaceship.omp.json        -> oh-my-posh\  (prompt; sets the tab title to the folder)
   - oh-my-posh.exe from the GitHub release, not the winget MSIX (oh-my-posh\install-omp.ps1; re-run to update)
-  - WSL ~/.tmux.conf, ~/.local/bin/tmux-*    -> tmux\   (via wsl\install.sh)
+  - WSL (via wsl\install.sh, asks for sudo):  zsh + oh-my-posh + nvim, ~/.zshrc -> zsh\,
+    ~/.config/nvim -> the Windows nvim config; see the header of wsl\install.sh
   - HKCU Run "WSL-tmux-prestart" is removed: WSL and tmux no longer start at logon
 nvim is not handled here (separate repo).
 
-Needs Developer Mode (symlinks without admin), PowerShell 7, WSL with tmux, Alacritty.
+Needs Developer Mode (symlinks without admin), PowerShell 7, WSL (Ubuntu), Alacritty.
 Existing files are renamed to *.bak-<timestamp>, never deleted. Safe to re-run.
 #>
 param([string]$Distro = 'Ubuntu')

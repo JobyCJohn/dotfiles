@@ -7,7 +7,7 @@
 $OutputEncoding = [Console]::OutputEncoding
 
 # =============================================================================
-# Ensure WindowsApps commands are available in WSL/tmux-launched PowerShell
+# Ensure WindowsApps commands are available in WSL-launched PowerShell
 # =============================================================================
 $windowsApps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
 if ($env:Path -split ';' -notcontains $windowsApps) {
@@ -299,59 +299,14 @@ if ($interactiveConsole) {
         }
     }
 
-    <#
-    .SYNOPSIS
-        Syncs the current Windows working directory to WSL Tmux panes if applicable.
-    .PARAMETER WindowsPath
-        The absolute path on the Windows file system.
-    #>
-    function Sync-TmuxPanePath {
-        param([Parameter(Mandatory)][string]$WindowsPath)
-
-        if (-not $IsWindows -or [string]::IsNullOrWhiteSpace($env:TMUX_PANE)) {
-            return
-        }
-
-        $previousExitCode = $global:LASTEXITCODE
-        $wslExe = Join-Path $env:SystemRoot 'System32/wsl.exe'
-
-        try {
-            $tmuxPath = & $wslExe --exec wslpath -u -- $WindowsPath
-            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tmuxPath)) {
-                & $wslExe --exec tmux set-option -p -u -t $env:TMUX_PANE '@pwsh_wsl_path'
-                if ($LASTEXITCODE -ne 0) {
-                    Write-Warning 'Unable to clear the stale tmux pane path.'
-                }
-                Write-Warning "Unable to convert path for tmux: $WindowsPath"
-                return
-            }
-
-            $tmuxPath = $tmuxPath.Trim()
-            & $wslExe --exec tmux set-option -p -t $env:TMUX_PANE '@pwsh_wsl_path' $tmuxPath
-            if ($LASTEXITCODE -ne 0) {
-                & $wslExe --exec tmux set-option -p -u -t $env:TMUX_PANE '@pwsh_wsl_path'
-                if ($LASTEXITCODE -ne 0) {
-                    Write-Warning 'Unable to clear the stale tmux pane path.'
-                }
-                Write-Warning "Unable to update tmux pane path to: $tmuxPath"
-            }
-        }
-        finally {
-            $global:LASTEXITCODE = $previousExitCode
-        }
-    }
-
-    # Automatically update Tmux pane path on location changes
+    # Keep .NET's process folder in step with Set-Location, for [IO.File] calls with relative paths.
+    # (Zellij learns the folder from the prompt's OSC 9;9 instead; see oh-my-posh "pwd".)
     $ExecutionContext.InvokeCommand.LocationChangedAction = {
         param($source, $eventArgs)
         if ($eventArgs.NewPath -and $eventArgs.NewPath.Provider.Name -eq 'FileSystem') {
             [Environment]::CurrentDirectory = $eventArgs.NewPath.ProviderPath
-            Sync-TmuxPanePath -WindowsPath $eventArgs.NewPath.ProviderPath
         }
     }
-
-    # No sync at startup: tmux-pwsh launches pwsh in the pane's own path, so an unset
-    # @pwsh_wsl_path already falls back to the correct #{pane_current_path}.
 
     # =========================================================================
     # FZF & PSFzf Interactive Selection Configuration
@@ -484,7 +439,7 @@ if ($interactiveConsole) {
 
     <#
     .SYNOPSIS
-        Fuzzy find, select, and switch/attach to an existing Tmux session.
+        Fuzzy find, select, and switch/attach to a running Zellij session.
     #>
     function fs {
         param()
@@ -496,25 +451,16 @@ if ($interactiveConsole) {
                 return
             }
 
-            $useWslTmux = $false
-            $tmuxCmd = Get-Command tmux -ErrorAction Ignore
-            if (-not $tmuxCmd -and $IsWindows -and (Test-Path "$env:SystemRoot\System32\wsl.exe")) {
-                $useWslTmux = $true
-            }
-            elseif (-not $tmuxCmd) {
-                Write-Warning "tmux is not installed or available in PATH."
+            $zellij = Get-Command zellij -ErrorAction Ignore
+            if (-not $zellij) {
+                Write-Warning "zellij is not installed or available in PATH."
                 return
             }
 
-            $sessions = if ($useWslTmux) {
-                & "$env:SystemRoot\System32\wsl.exe" --exec tmux list-sessions -F "#{session_name}" 2>$null
-            }
-            else {
-                tmux list-sessions -F "#{session_name}" 2>$null
-            }
+            $sessions = & $zellij list-sessions --short --no-formatting 2>$null
 
             if ($LASTEXITCODE -ne 0 -or -not $sessions) {
-                Write-Warning "No active tmux sessions found."
+                Write-Warning "No running Zellij sessions found."
                 return
             }
 
@@ -522,7 +468,7 @@ if ($interactiveConsole) {
                 --height=40% `
                 --layout=reverse `
                 --no-multi `
-                --prompt="Tmux Session > " `
+                --prompt="Zellij Session > " `
                 --header="Enter: attach/switch | Esc: cancel"
 
             if ($LASTEXITCODE -in 1, 130 -or [string]::IsNullOrWhiteSpace($selectedSession)) {
@@ -531,21 +477,11 @@ if ($interactiveConsole) {
 
             $sessionName = $selectedSession.Trim()
 
-            if ($env:TMUX) {
-                if ($useWslTmux) {
-                    & "$env:SystemRoot\System32\wsl.exe" --exec tmux switch-client -t "$sessionName"
-                }
-                else {
-                    tmux switch-client -t "$sessionName"
-                }
+            if ($env:ZELLIJ) {
+                & $zellij action switch-session $sessionName
             }
             else {
-                if ($useWslTmux) {
-                    & "$env:SystemRoot\System32\wsl.exe" --exec tmux attach-session -t "$sessionName"
-                }
-                else {
-                    tmux attach-session -t "$sessionName"
-                }
+                & $zellij attach $sessionName
             }
         }
         finally {

@@ -1,8 +1,8 @@
-// Mirrors tmux/.tmux.conf: prefix Ctrl+a, then one key. Normal mode binds nothing else,
+// tmux-style (the retired tmux/.tmux.conf, in git history): prefix Ctrl+a, then one key. Normal mode binds nothing else,
 // so Ctrl+p/n/t/s/o/h/g/q and Alt+* reach the shell and nvim untouched.
 preset {
     name "tmux"
-    description "tmux-style: Ctrl+a prefix, as in dotfiles tmux/.tmux.conf"
+    description "tmux-style: Ctrl+a prefix, then one key"
     example "Ctrl a \\" "to split right"
     example "Ctrl a -" "to split down"
     defaults {

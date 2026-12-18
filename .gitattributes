@@ -9,8 +9,8 @@
 # Cross-platform scripts & shell files: force Unix LF
 *.sh   text eol=lf
 *.bash text eol=lf
-# Symlinked into WSL (~/.tmux.conf, ~/.local/bin): CR breaks bash and tmux
-tmux/** text eol=lf
+# Symlinked into or run by WSL: CR breaks bash and zsh
+zsh/**  text eol=lf
 wsl/**  text eol=lf
 
 # Config, data, and documentation: force LF across all OSes
