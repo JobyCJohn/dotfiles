@@ -148,10 +148,7 @@
   "git.openRepositoryInParentFolders": "always",
   "git.replaceTagsWhenPull": true,
   "git.suggestSmartCommit": false,
-  "gitProjectManager.baseProjectsFolders": [
-    "C:\\DEV",
-    "D:\\DEV-EXT"
-  ],
+  "gitProjectManager.baseProjectsFolders": [],
   "gitProjectManager.openInNewWindow": false,
   // =========================================================================
   // Terminal & PowerShell
@@ -160,7 +157,7 @@
   "terminal.integrated.defaultProfile.windows": "PowerShell 7",
   "terminal.integrated.profiles.windows": {
     "PowerShell 7": {
-      "path": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+      "path": "pwsh.exe",
       "args": [
         "-NoLogo"
       ],
@@ -183,7 +180,7 @@
   "extensions.experimental.affinity": {
     "asvetliakov.vscode-neovim": 1
   },
-  "vscode-neovim.neovimExecutablePaths.win32": "D:\\Tools\\nvim\\bin\\nvim.exe",
+  "vscode-neovim.neovimExecutablePaths.win32": "nvim.exe",
   "vscode-neovim.logOutputToConsole": false,
   // =========================================================================
   // Extensions, NuGet & Privacy

@@ -4,10 +4,10 @@ winget only ships the MSIX package, and starting it through its WindowsApps alia
 costs ~50 ms more on every prompt (79 vs 28 ms per start, measured).
   - %LOCALAPPDATA%\Programs\oh-my-posh\bin\oh-my-posh.exe, on the user PATH
   - the download must match the release's checksums.txt
-  - the MSIX package (ohmyposh.cli) is removed if present
+  - the MSIX package is retained unless -RemoveMsix is specified
 Re-run to update. -Version pins a release (e.g. 33.4.2); default is the latest.
 #>
-param([string]$Version)
+param([string]$Version, [switch]$RemoveMsix)
 $ErrorActionPreference = 'Stop'
 $bin = Join-Path $env:LOCALAPPDATA 'Programs\oh-my-posh\bin'
 $exe = Join-Path $bin 'oh-my-posh.exe'
@@ -49,8 +49,10 @@ if (($raw -split ';') -notcontains $bin) {
 }
 if (($env:Path -split ';') -notcontains $bin) { $env:Path = "$bin;$env:Path" }
 
-$pkg = Get-AppxPackage -Name ohmyposh.cli
-if ($pkg) {
-    Remove-AppxPackage -Package $pkg.PackageFullName
-    "removed MSIX $($pkg.PackageFullName)"
+if ($RemoveMsix) {
+    $pkg = Get-AppxPackage -Name ohmyposh.cli
+    if ($pkg) {
+        Remove-AppxPackage -Package $pkg.PackageFullName
+        "removed MSIX $($pkg.PackageFullName)"
+    }
 }

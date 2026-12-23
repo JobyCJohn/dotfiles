@@ -1,6 +1,5 @@
 ﻿[general]
 import = ["themes/catppuccin-mocha.toml"]
-working_directory = "D:/DEV-EXT/workspace"
 
 [font]
 size = 10.0
@@ -13,14 +12,15 @@ history = 50000
 save_to_clipboard = true
 
 [terminal.shell]
-# Backslashes required: cmd.exe misparses its own path as switches when it contains "/".
-program = 'C:\Windows\System32\cmd.exe'
-args = ["/d", "/c", "%APPDATA%\\alacritty\\launch-zellij.cmd"]
+program = 'cmd.exe'
+# CMD strips the outer quotes before expanding the quoted path.
+args = ["/d", "/s", "/c", '""%APPDATA%\alacritty\launch-zellij.cmd""']
 
 [window]
 dynamic_title = false
 opacity = 1.0
 startup_mode = "Maximized"
+padding = { x = 8, y = 8 }
 
 [keyboard]
 bindings = [

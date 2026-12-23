@@ -1,4 +1,53 @@
-git: 
+gui:
+  nerdFontsVersion: "3"
+  showCommandLog: false
+  expandFocusedSidePanel: true
+  portraitMode: auto
+  sidePanelWidth: 0.25
+  theme:
+    activeBorderColor:
+      - "#a6e3a1"
+      - bold
+    inactiveBorderColor:
+      - "#a6adc8"
+    searchingActiveBorderColor:
+      - "#f9e2af"
+      - bold
+    optionsTextColor:
+      - "#89b4fa"
+    selectedLineBgColor:
+      - "#313244"
+    cherryPickedCommitFgColor:
+      - "#89b4fa"
+    cherryPickedCommitBgColor:
+      - "#45475a"
+    markedBaseCommitFgColor:
+      - "#89b4fa"
+    markedBaseCommitBgColor:
+      - "#f9e2af"
+    unstagedChangesColor:
+      - "#f38ba8"
+    defaultFgColor:
+      - "#cdd6f4"
+
+git:
+  autoFetch: true
+  fetchInterval: 60
   paging:
     colorArg: always
-    pager: delta --dark --paging=never --syntax-theme base16-256 -s
+  diffRenderers:
+    - type: stdinFilter
+      name: delta-mocha
+      colorArg: always
+      command: 'delta --dark --paging=never --syntax-theme "Catppuccin Mocha" --minus-style "syntax #313244" --minus-emph-style "#f38ba8 #45475a" --plus-style "syntax #45475a" --plus-emph-style "#a6e3a1 #585b70" --width={{width}} -s'
+    - type: rawGit
+      name: default
+  commit:
+    signOff: false
+
+customCommands:
+  - key: "P"
+    command: "git push --force-with-lease origin {{.SelectedLocalBranch.Name}}"
+    context: "localBranches"
+    description: "Force push with lease"
+    loadingText: "Force pushing..."

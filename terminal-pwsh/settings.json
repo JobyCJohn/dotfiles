@@ -68,14 +68,14 @@
         "list":
         [
             {
-                "commandline": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoLogo",
+                "commandline": "pwsh.exe -NoLogo",
                 "guid": "{1a3de92d-2bd4-4531-bd06-0156d92411f9}",
                 "icon": "ms-appx:///ProfileIcons/pwsh.png",
                 "name": "PS7",
                 "tabTitle": "PS7"
             },
             {
-                "commandline": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoLogo",
+                "commandline": "pwsh.exe -NoLogo",
                 "elevate": true,
                 "guid": "{1a3de92d-2bd4-4531-bd06-0156d92422f9}",
                 "icon": "ms-appx:///ProfileIcons/pwsh.png",
@@ -83,10 +83,9 @@
                 "tabTitle": "PS7 (Admin)"
             },
             {
-                "commandline": "%SystemRoot%\\System32\\cmd.exe /d /c \"%APPDATA%\\alacritty\\launch-zellij.cmd\"",
+                "commandline": "\"%SystemRoot%\\System32\\cmd.exe\" /d /s /c \"\"%APPDATA%\\alacritty\\launch-zellij.cmd\"\"",
                 "guid": "{cfef3833-56b8-4476-9296-ba99db46e607}",
                 "name": "Zellij",
-                "startingDirectory": "D:\\DEV-EXT\\workspace",
                 "tabTitle": "Zellij"
             }
         ]

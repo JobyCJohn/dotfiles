@@ -107,15 +107,11 @@ fi
 export FZF_PREVIEW_COMMAND='bat --style=grid,header,numbers,changes --wrap=never --color=always {} 2>/dev/null || cat {}'
 
 # FZF options with multiline for readability
-export FZF_DEFAULT_OPTS=$(
-  cat <<EOF
---multi --cycle
+export FZF_DEFAULT_OPTS="--multi --cycle
 --height=80% --layout=reverse --info=inline
 --preview-window=right:50%:wrap
 --preview='$FZF_PREVIEW_COMMAND'
---ansi
-EOF
-)
+--ansi"
 
 # Use same default command for Ctrl-T integration
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"

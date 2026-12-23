@@ -3,7 +3,7 @@
 #   - apt: zsh (+ autosuggestions, syntax highlighting), fzf, zoxide, ripgrep, fd, build tools (sudo)
 #   - nvim: the Linux build of the same version as the Windows nvim -> ~/.local/opt, ~/.local/bin/nvim
 #   - oh-my-posh: release binary -> ~/.local/bin, checked against the release's checksums.txt
-#   - ~/.zshrc -> zsh/.zshrc, ~/.oh-my-posh/spaceship.omp.json -> oh-my-posh/ (prompt shared with pwsh)
+#   - ~/.zshrc -> wsl/zshrc, ~/.oh-my-posh/spaceship.omp.json -> oh-my-posh/ (prompt shared with pwsh)
 #   - ~/.config/nvim -> the Windows LazyVim checkout (one config for both)
 #   - ~/.local/bin/win32yank.exe -> the Windows nvim's copy (nvim clipboard), ~/.local/bin/fd -> fdfind
 #   - the retired tmux links (~/.tmux.conf, ~/.local/bin/tmux-*) are moved aside
@@ -23,14 +23,27 @@ backup() {
 
 link() {
     local src="$1" dst="$2"
+    if [[ ! -e "$src" ]]; then echo "error   missing link target: $src" >&2; return 1; fi
     if [[ "$(readlink "$dst" 2>/dev/null)" == "$src" ]]; then echo "ok      $dst"; return; fi
     if [[ -e "$dst" || -L "$dst" ]]; then backup "$dst"; fi
     ln -s -- "$src" "$dst"
     echo "linked  $dst -> $src"
 }
 
-# Ask Windows (cmd.exe from a Windows folder, so it does not warn about a UNC cwd).
-win() { (cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c "$1" 2>/dev/null | tr -d '\r') || true; }
+# Ask Windows from the executable's directory to avoid a UNC working-directory warning.
+windows_cmd="$(command -v "${WINDOWS_CMD:-cmd.exe}" || true)"
+if [[ -z "$windows_cmd" ]]; then
+    echo "error   cmd.exe not found; enable WSL interop or set WINDOWS_CMD to its WSL path" >&2
+    exit 1
+fi
+case "$(uname -m)" in
+    x86_64|amd64) nvim_arch=x86_64; omp_arch=amd64 ;;
+    aarch64|arm64) nvim_arch=arm64; omp_arch=arm64 ;;
+    *) echo "error   unsupported WSL architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+win() {
+    (cd -- "$(dirname "$windows_cmd")" && "$windows_cmd" /d /c "$1" 2>/dev/null | tr -d '\r') || true
+}
 
 # --- packages --------------------------------------------------------------------------------
 pkgs=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf zoxide ripgrep fd-find unzip curl git build-essential python3)
@@ -71,11 +84,20 @@ if [[ -z "$nvim_version" ]]; then
     echo "error   cannot find the Windows nvim; set NVIM_VERSION (e.g. NVIM_VERSION=0.12.6)" >&2
     exit 1
 fi
+if [[ ! "$nvim_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+    echo "error   invalid nvim version: $nvim_version" >&2
+    exit 1
+fi
 current="$("$bin/nvim" --version 2>/dev/null | sed -n '1s/^NVIM v//p' || true)"
 if [[ "$current" == "$nvim_version" ]]; then
     echo "ok      nvim $nvim_version"
 else
-    asset=nvim-linux-x86_64.tar.gz
+    destination="$opt/nvim-$nvim_version"
+    if [[ -e "$destination" || -L "$destination" ]]; then
+        echo "error   existing nvim installation left unchanged: $destination" >&2
+        exit 1
+    fi
+    asset="nvim-linux-$nvim_arch.tar.gz"
     digest="$(curl -fsSL --retry 3 "https://api.github.com/repos/neovim/neovim/releases/tags/v$nvim_version" |
         python3 -c "import json,sys; print(next(a.get('digest') or '' for a in json.load(sys.stdin)['assets'] if a['name']=='$asset').removeprefix('sha256:'))")"
     if [[ -z "$digest" ]]; then
@@ -84,8 +106,11 @@ else
     fi
     fetch "https://github.com/neovim/neovim/releases/download/v$nvim_version/$asset" "$tmp/$asset" "$digest"
     tar -xzf "$tmp/$asset" -C "$tmp"
-    rm -rf "$opt/nvim-$nvim_version"
-    mv "$tmp/nvim-linux-x86_64" "$opt/nvim-$nvim_version"
+    mv -nT -- "$tmp/nvim-linux-$nvim_arch" "$destination"
+    if [[ -e "$tmp/nvim-linux-$nvim_arch" ]]; then
+        echo "error   nvim installation destination appeared during install: $destination" >&2
+        exit 1
+    fi
     ln -sfn "$opt/nvim-$nvim_version/bin/nvim" "$bin/nvim"
     echo "installed nvim $nvim_version (was: ${current:-none}) -> $opt/nvim-$nvim_version"
 fi
@@ -108,14 +133,14 @@ if [[ "$current" == "$omp_version" ]]; then
 else
     base="https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v$omp_version"
     curl -fsSL --retry 3 -o "$tmp/checksums.txt" "$base/checksums.txt"
-    digest="$(awk '$NF == "posh-linux-amd64" || $NF == "*posh-linux-amd64" { print $1 }' "$tmp/checksums.txt")"
-    fetch "$base/posh-linux-amd64" "$tmp/oh-my-posh" "$digest"
+    digest="$(awk -v asset="posh-linux-$omp_arch" '$NF == asset || $NF == "*" asset { print $1 }' "$tmp/checksums.txt")"
+    fetch "$base/posh-linux-$omp_arch" "$tmp/oh-my-posh" "$digest"
     install -m 755 "$tmp/oh-my-posh" "$bin/oh-my-posh"
     echo "installed oh-my-posh $omp_version (was: ${current:-none}) -> $bin/oh-my-posh"
 fi
 
 # --- links -----------------------------------------------------------------------------------
-link "$repo/zsh/.zshrc" "$HOME/.zshrc"
+link "$repo/wsl/zshrc" "$HOME/.zshrc"
 link "$repo/oh-my-posh/spaceship.omp.json" "$HOME/.oh-my-posh/spaceship.omp.json"
 
 if [[ -n "$localappdata" && -d "$(wslpath -u "$localappdata")/nvim" ]]; then
@@ -145,6 +170,7 @@ else
     chsh -s "$zsh_path"
 fi
 
-cmp -s "$repo/wsl/wsl.conf" /etc/wsl.conf ||
-    echo "note    /etc/wsl.conf differs from wsl/wsl.conf (check [user] default first): sudo cp '$repo/wsl/wsl.conf' /etc/wsl.conf; then wsl --shutdown"
+# wsl/wsl.conf holds {{WSL_USER}} so the repo carries no account name; fill in the current user.
+sed "s/{{WSL_USER}}/$USER/" "$repo/wsl/wsl.conf" | cmp -s - /etc/wsl.conf ||
+    echo "note    /etc/wsl.conf differs from wsl/wsl.conf: sed 's/{{WSL_USER}}/$USER/' '$repo/wsl/wsl.conf' | sudo tee /etc/wsl.conf >/dev/null; then wsl --shutdown"
 exit 0

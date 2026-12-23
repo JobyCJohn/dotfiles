@@ -6,27 +6,27 @@
       "alignment": "left",
       "segments": [
         {
-          "foreground": "lightYellow",
+          "foreground": "#f9e2af",
           "style": "plain",
           "template": "{{ .UserName }} ",
           "type": "session"
         },
         {
-          "foreground": "cyan",
+          "foreground": "#89b4fa",
           "properties": {
             "style": "folder"
           },
           "style": "plain",
-          "template": "<#ffffff>in</> {{ .Path }} ",
+          "template": "<#cdd6f4>in</> {{ .Path }} ",
           "type": "path"
         },
         {
-          "foreground": "#ff94df",
+          "foreground": "#cba6f7",
           "properties": {
-            "branch_icon": " <#ff94df><b>\ue0a0 </b></>"
+            "branch_icon": " <#cba6f7><b>\ue0a0 </b></>"
           },
           "style": "plain",
-          "template": "<#ffffff>on</> {{ .HEAD }}{{ if gt .StashCount 0 }} \ueb4b {{ .StashCount }}{{ end }} ",
+          "template": "<#cdd6f4>on</> {{ .HEAD }}{{ if gt .StashCount 0 }} \ueb4b {{ .StashCount }}{{ end }} ",
           "type": "git"
         }
       ],
@@ -37,7 +37,7 @@
       "newline": true,
       "segments": [
         {
-          "foreground": "lightGreen",
+          "foreground": "#a6e3a1",
           "style": "plain",
           "template": "\u276f",
           "type": "text"

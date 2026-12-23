@@ -9,9 +9,11 @@ $OutputEncoding = [Console]::OutputEncoding
 # =============================================================================
 # Ensure WindowsApps commands are available in WSL-launched PowerShell
 # =============================================================================
-$windowsApps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
-if ($env:Path -split ';' -notcontains $windowsApps) {
-    $env:Path += ";$windowsApps"
+if ($IsWindows -and $env:LOCALAPPDATA) {
+    $windowsApps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
+    if ($env:Path -split ';' -notcontains $windowsApps) {
+        $env:Path += ";$windowsApps"
+    }
 }
 
 # =============================================================================
@@ -36,11 +38,14 @@ function Test-Cmd {
     Path or name of the executable.
 .PARAMETER Arguments
     Arguments passed to the executable to generate the script.
+.PARAMETER AsScriptBlock
+    Parse the script once for immediate execution.
 #>
 function Get-ProfileInitScript {
     param(
         [string]$Exe,
-        [string[]]$Arguments
+        [string[]]$Arguments,
+        [switch]$AsScriptBlock
     )
 
     $previousExitCode = $global:LASTEXITCODE
@@ -54,6 +59,10 @@ function Get-ProfileInitScript {
 
         if ([string]::IsNullOrWhiteSpace($output)) {
             throw "$Exe initialization returned an empty script."
+        }
+
+        if ($AsScriptBlock) {
+            return [scriptblock]::Create($output)
         }
 
         $tokens = $null
@@ -184,7 +193,7 @@ if ($PSVersionTable.PSVersion -ge [version]'7.2') {
 $interactiveConsole = ($Host.Name -eq 'ConsoleHost' -and
     -not [Console]::IsInputRedirected -and
     -not [Console]::IsOutputRedirected) -or
-    $Host.Name -eq 'Visual Studio Code Host'
+$Host.Name -eq 'Visual Studio Code Host'
 
 if ($interactiveConsole) {
     $psReadLineAvailable = $null -ne (Get-Command Set-PSReadLineOption -ErrorAction Ignore)
@@ -203,369 +212,431 @@ if ($interactiveConsole) {
         Set-PSReadLineOption -BellStyle None -EditMode Emacs `
             -HistoryNoDuplicates -MaximumHistoryCount 10000
 
-    $parameters = (Get-Command Set-PSReadLineOption).Parameters
+        $parameters = (Get-Command Set-PSReadLineOption).Parameters
 
-    if ($parameters.ContainsKey('ShowToolTips')) {
-        Set-PSReadLineOption -ShowToolTips
-    }
-
-    if ($Host.UI.SupportsVirtualTerminal) {
-        if ($parameters.ContainsKey('PredictionSource')) {
-            Set-PSReadLineOption -PredictionSource History
+        if ($parameters.ContainsKey('ShowToolTips')) {
+            Set-PSReadLineOption -ShowToolTips
         }
 
-        if ($parameters.ContainsKey('PredictionViewStyle')) {
-            Set-PSReadLineOption -PredictionViewStyle InlineView
+        if ($Host.UI.SupportsVirtualTerminal) {
+            if ($parameters.ContainsKey('PredictionSource')) {
+                Set-PSReadLineOption -PredictionSource History
+            }
+
+            if ($parameters.ContainsKey('PredictionViewStyle')) {
+                Set-PSReadLineOption -PredictionViewStyle InlineView
+            }
+
+            # Catppuccin Mocha, matching Alacritty and Zellij.
+            # InlinePrediction is a fixed truecolor: the default relies on SGR dim, which renders too faint a difference here.
+            Set-PSReadLineOption -Colors @{
+                Command          = '#89b4fa'  # blue
+                Default          = '#cdd6f4'  # text
+                Parameter        = '#fab387'  # peach
+                String           = '#a6e3a1'  # green
+                Number           = '#fab387'  # peach
+                Variable         = '#cba6f7'  # mauve
+                Operator         = '#89dceb'  # sky
+                Keyword          = '#f38ba8'  # red
+                Type             = '#f9e2af'  # yellow
+                Member           = '#94e2d5'  # teal
+                Comment          = '#7f849c'  # overlay1
+                Error            = '#f38ba8'  # red
+                InlinePrediction = "`e[38;2;108;112;134;3m"                 # overlay0, italic
+                Selection        = "`e[48;2;69;71;90m`e[38;2;205;214;244m"  # surface1 bg, text fg
+            }
         }
 
-        # Catppuccin Mocha, matching Alacritty and Zellij.
-        # InlinePrediction is a fixed truecolor: the default relies on SGR dim, which renders too faint a difference here.
-        Set-PSReadLineOption -Colors @{
-            Command          = '#89b4fa'  # blue
-            Default          = '#cdd6f4'  # text
-            Parameter        = '#fab387'  # peach
-            String           = '#a6e3a1'  # green
-            Number           = '#fab387'  # peach
-            Variable         = '#cba6f7'  # mauve
-            Operator         = '#89dceb'  # sky
-            Keyword          = '#f38ba8'  # red
-            Type             = '#f9e2af'  # yellow
-            Member           = '#94e2d5'  # teal
-            Comment          = '#7f849c'  # overlay1
-            Error            = '#f38ba8'  # red
-            InlinePrediction = "`e[38;2;108;112;134;3m"                 # overlay0, italic
-            Selection        = "`e[48;2;69;71;90m`e[38;2;205;214;244m"  # surface1 bg, text fg
-        }
-    }
-
-    # Bash-style line editing key handlers
-    Set-PSReadLineKeyHandler -Chord Ctrl+a -Function BeginningOfLine
-    Set-PSReadLineKeyHandler -Chord Ctrl+e -Function EndOfLine
-    Set-PSReadLineKeyHandler -Chord Ctrl+u -Function BackwardKillLine
-    Set-PSReadLineKeyHandler -Chord Ctrl+k -Function KillLine
-    Set-PSReadLineKeyHandler -Chord Ctrl+w -Function UnixWordRubout
-    Set-PSReadLineKeyHandler -Chord Ctrl+y -Function Yank
-    Set-PSReadLineKeyHandler -Chord Ctrl+n -Function NextHistory
-    Set-PSReadLineKeyHandler -Chord Ctrl+p -Function PreviousHistory
-    Set-PSReadLineKeyHandler -Chord Ctrl+RightArrow -Function ForwardWord
-    Set-PSReadLineKeyHandler -Chord Ctrl+LeftArrow -Function BackwardWord
-
-    Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
-    Set-PSReadLineKeyHandler -Chord Shift+Tab -Function MenuComplete
-
-    # 1. Initialize Oh My Posh prompt theme engine
-    $initialized = Get-Variable ProfileOmpInitialized -Scope Script -ErrorAction Ignore
-
-    if ((Test-Cmd oh-my-posh) -and -not ($initialized -and $initialized.Value)) {
-        $ompConfig = Join-Path $HOME '.oh-my-posh/spaceship.omp.json'
-
-        if (Test-Path -LiteralPath $ompConfig -PathType Leaf) {
-            try {
-                # The init script only differs per run by POSH_SESSION_ID, so cache it and mint a new ID on load.
-                $ompCache = Get-ProfileCompletionCache -Exe oh-my-posh -Name 'oh-my-posh-init-v1' `
-                    -Arguments @('init', 'pwsh', '--config', $ompConfig, '--print', '--eval') `
-                    -DependsOn @((Get-Item -LiteralPath $ompConfig).ResolvedTarget) `
-                    -Transform {
-                    param($script)
-                    $pattern = '\$env:POSH_SESSION_ID = "[0-9a-fA-F-]+";'
-                    if ($script -notmatch $pattern) {
-                        throw 'Unexpected oh-my-posh init script: POSH_SESSION_ID assignment not found.'
-                    }
-                    ([regex]$pattern).Replace($script, { '$env:POSH_SESSION_ID = [guid]::NewGuid().ToString();' }, 1)
+        # Bash-style line editing key handlers
+        Set-PSReadLineKeyHandler -Chord Ctrl+a -Function BeginningOfLine
+        Set-PSReadLineKeyHandler -Chord Ctrl+e -Function EndOfLine
+        # BackwardKillLine in PSReadLine 2.4.5 can throw on wrapped multiline input.
+        Set-PSReadLineKeyHandler -Chord Ctrl+u -ScriptBlock {
+            $line = $null
+            $cursor = 0
+            [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+            if ($cursor -gt 0) {
+                $start = $line.LastIndexOf("`n", $cursor - 1) + 1
+                if ($start -lt $cursor) {
+                    [Microsoft.PowerShell.PSConsoleReadLine]::SetCursorPosition($start)
+                    [Microsoft.PowerShell.PSConsoleReadLine]::SetMark()
+                    [Microsoft.PowerShell.PSConsoleReadLine]::SetCursorPosition($cursor)
+                    [Microsoft.PowerShell.PSConsoleReadLine]::KillRegion()
                 }
-                . $ompCache
+            }
+        }
+        Set-PSReadLineKeyHandler -Chord Ctrl+k -Function KillLine
+        Set-PSReadLineKeyHandler -Chord Ctrl+w -Function UnixWordRubout
+        Set-PSReadLineKeyHandler -Chord Ctrl+y -Function Yank
+        Set-PSReadLineKeyHandler -Chord Ctrl+n -Function NextHistory
+        Set-PSReadLineKeyHandler -Chord Ctrl+p -Function PreviousHistory
+        Set-PSReadLineKeyHandler -Chord Ctrl+RightArrow -Function ForwardWord
+        Set-PSReadLineKeyHandler -Chord Ctrl+LeftArrow -Function BackwardWord
 
-                $script:ProfileOmpInitialized = $true
+        Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
+        Set-PSReadLineKeyHandler -Chord Shift+Tab -Function MenuComplete
+
+        # 1. Initialize Oh My Posh prompt theme engine
+        $initialized = Get-Variable ProfileOmpInitialized -Scope Script -ErrorAction Ignore
+
+        if ((Test-Cmd oh-my-posh) -and -not ($initialized -and $initialized.Value)) {
+            $ompConfig = Join-Path $HOME '.oh-my-posh/spaceship.omp.json'
+
+            if (Test-Path -LiteralPath $ompConfig -PathType Leaf) {
+                try {
+                    # The generated session ID identifies Oh My Posh's cached theme.
+                    $ompInit = Get-ProfileInitScript -Exe oh-my-posh `
+                        -Arguments @('init', 'pwsh', '--config', $ompConfig, '--print', '--eval') -AsScriptBlock
+                    . $ompInit
+
+                    $script:ProfileOmpInitialized = $true
+                }
+                catch {
+                    Write-Warning "Oh My Posh initialization failed: $($_.Exception.Message)"
+                }
+            }
+        }
+
+        # 2. Initialize zoxide directory jumper (hooked to pwd)
+        $initialized = Get-Variable ProfileZoxideInitialized -Scope Script -ErrorAction Ignore
+
+        if ((Test-Cmd zoxide) -and -not ($initialized -and $initialized.Value)) {
+            try {
+                $zoxideCache = Get-ProfileCompletionCache -Exe zoxide -Name 'zoxide-init-v1' `
+                    -Arguments @('init', 'powershell', '--hook', 'pwd')
+                . $zoxideCache
+
+                $script:ProfileZoxideInitialized = $true
             }
             catch {
-                Write-Warning "Oh My Posh initialization failed: $($_.Exception.Message)"
+                Write-Warning "zoxide initialization failed: $($_.Exception.Message)"
             }
         }
-    }
 
-    # 2. Initialize zoxide directory jumper (hooked to pwd)
-    $initialized = Get-Variable ProfileZoxideInitialized -Scope Script -ErrorAction Ignore
-
-    if ((Test-Cmd zoxide) -and -not ($initialized -and $initialized.Value)) {
-        try {
-            $zoxideCache = Get-ProfileCompletionCache -Exe zoxide -Name 'zoxide-init-v1' `
-                -Arguments @('init', 'powershell', '--hook', 'pwd')
-            . $zoxideCache
-
-            $script:ProfileZoxideInitialized = $true
-        }
-        catch {
-            Write-Warning "zoxide initialization failed: $($_.Exception.Message)"
-        }
-    }
-
-    # Keep .NET's process folder in step with Set-Location, for [IO.File] calls with relative paths.
-    # (Zellij learns the folder from the prompt's OSC 9;9 instead; see oh-my-posh "pwd".)
-    $ExecutionContext.InvokeCommand.LocationChangedAction = {
-        param($source, $eventArgs)
-        if ($eventArgs.NewPath -and $eventArgs.NewPath.Provider.Name -eq 'FileSystem') {
-            [Environment]::CurrentDirectory = $eventArgs.NewPath.ProviderPath
-        }
-    }
-
-    # =========================================================================
-    # FZF & PSFzf Interactive Selection Configuration
-    # =========================================================================
-    if (Test-Cmd fzf) {
-        $env:FZF_DEFAULT_OPTS = @(
-            '--height=100%'
-            '--no-height'
-            '--layout=reverse'
-            '--border=rounded'
-            '--info=inline'
-            '--ansi'
-            '--cycle'
-            '--bind=ctrl-d:half-page-down,ctrl-u:half-page-up'
-            '--color=bg:-1,fg:#eeeeee,bg+:#5e2750,fg+:#ffffff,hl:#e95420,hl+:#ff9b71,pointer:#e95420,marker:#e95420,prompt:#e95420,info:#aea79f,header:#aea79f,border:#77216f'
-        ) -join ' '
-
-        $env:_PSFZF_FZF_DEFAULT_OPTS = $env:FZF_DEFAULT_OPTS
-
-        $env:FZF_CTRL_T_OPTS = @(
-            '--scheme=path'
-            '--prompt="Files > "'
-            '--header="Tab: select | Enter: insert | Esc: cancel"'
-        ) -join ' '
-
-        $env:FZF_ALT_C_OPTS = @(
-            '--scheme=path'
-            '--no-multi'
-            '--prompt="Directory > "'
-            '--header="Enter: change directory | Esc: cancel"'
-        ) -join ' '
-
-        $env:FZF_CTRL_R_OPTS = @(
-            '--no-multi'
-            '--prompt="History > "'
-            '--header="Enter: insert command | Esc: cancel"'
-        ) -join ' '
-
-        # Locate optimal `fd` command tool
-        $fdCommand = Get-Command fd -CommandType Application -ErrorAction Ignore | Select-Object -First 1
-        if (-not $fdCommand) {
-            $fdCommand = Get-Command fdfind -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+        # Keep .NET's process folder in step with Set-Location, for [IO.File] calls with relative paths.
+        function Send-WeztermWorkingDirectory([string]$Path) {
+            $uri = ([Uri]::new($Path)).AbsoluteUri -replace '^file:///', "file://$env:COMPUTERNAME/"
+            [Console]::Write("`e]7;$uri`e\")
         }
 
-        if ($fdCommand) {
-            $excludeOptions = @(
-                '.git', '.cache', 'node_modules', '.venv', 'venv'
-                '__pycache__', 'AppData', '*RECYCLE.BIN'
-                '*.vdi', '*.vhd', '*.vhdx'
-            ) | ForEach-Object { '--exclude "{0}"' -f $_ }
+        function Sync-TmuxPanePath([string]$Path) {
+            if (-not ($IsWindows -and $env:TMUX_PANE -and $env:DOTFILES_TMUX_SOCKET)) { return }
+            $previousExitCode = $global:LASTEXITCODE
+            $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
+            $wslArgs = @()
+            if ($env:DOTFILES_TMUX_DISTRO) { $wslArgs += @('-d', $env:DOTFILES_TMUX_DISTRO) }
+            $wslArgs += '--exec'
+            try {
+                $linuxPath = (& $wsl @wslArgs wslpath -u -- $Path 2>$null | Out-String).Trim()
+                if ($LASTEXITCODE -eq 0 -and $linuxPath) {
+                    & $wsl @wslArgs tmux -S $env:DOTFILES_TMUX_SOCKET set-option -p -t $env:TMUX_PANE '@pwsh_wsl_path' $linuxPath 2>$null
+                }
+                else {
+                    & $wsl @wslArgs tmux -S $env:DOTFILES_TMUX_SOCKET set-option -p -u -t $env:TMUX_PANE '@pwsh_wsl_path' 2>$null
+                }
+            }
+            finally {
+                $global:LASTEXITCODE = $previousExitCode
+            }
+        }
 
-            $fdOptions = @(
-                '--hidden'
-                '--color=never'
-                $excludeOptions
+        $ExecutionContext.InvokeCommand.LocationChangedAction = {
+            param($source, $eventArgs)
+            if ($eventArgs.NewPath -and $eventArgs.NewPath.Provider.Name -eq 'FileSystem') {
+                [Environment]::CurrentDirectory = $eventArgs.NewPath.ProviderPath
+                if ($env:WEZTERM_PANE) {
+                    Send-WeztermWorkingDirectory $eventArgs.NewPath.ProviderPath
+                }
+                Sync-TmuxPanePath $eventArgs.NewPath.ProviderPath
+            }
+        }
+        if ($env:WEZTERM_PANE -and $PWD.Provider.Name -eq 'FileSystem') {
+            Send-WeztermWorkingDirectory $PWD.ProviderPath
+        }
+        if ($PWD.Provider.Name -eq 'FileSystem') {
+            Sync-TmuxPanePath $PWD.ProviderPath
+        }
+
+        # =========================================================================
+        # FZF & PSFzf Interactive Selection Configuration
+        # =========================================================================
+        if (Test-Cmd fzf) {
+            $env:FZF_DEFAULT_OPTS = @(
+                '--height=100%'
+                '--no-height'
+                '--layout=reverse'
+                '--border=rounded'
+                '--info=inline'
+                '--ansi'
+                '--cycle'
+                '--bind=ctrl-d:half-page-down,ctrl-u:half-page-up'
+                '--color=bg:-1,fg:#cdd6f4,bg+:#313244,fg+:#cdd6f4,hl:#f38ba8,hl+:#f38ba8,pointer:#f5e0dc,marker:#b4befe,prompt:#89b4fa,info:#cba6f7,header:#a6e3a1,border:#585b70,spinner:#f5e0dc'
             ) -join ' '
 
-            $env:FZF_DEFAULT_COMMAND = "$($fdCommand.Name) --type f $fdOptions"
-            $env:FZF_CTRL_T_COMMAND = $env:FZF_DEFAULT_COMMAND
-            $env:FZF_ALT_C_COMMAND = "$($fdCommand.Name) --type d $fdOptions"
-        }
-        else {
-            Write-Warning 'Install fd (fd-find on Ubuntu) for optimized file filtering.'
-        }
+            $env:_PSFZF_FZF_DEFAULT_OPTS = $env:FZF_DEFAULT_OPTS
 
-        # Locate `bat` previewer tool
-        $batCommand = Get-Command bat -CommandType Application -ErrorAction Ignore | Select-Object -First 1
-        if (-not $batCommand) {
-            $batCommand = Get-Command batcat -CommandType Application -ErrorAction Ignore | Select-Object -First 1
-        }
+            $env:FZF_CTRL_T_OPTS = @(
+                '--scheme=path'
+                '--prompt="Files > "'
+                '--header="Tab: select | Enter: insert | Esc: cancel"'
+            ) -join ' '
+            $script:ProfileFzfPreviewConfigured = $false
 
-        if ($batCommand) {
-            $env:FZF_CTRL_T_OPTS += @(
-                ' --preview="'
-                $batCommand.Name
-                ' --color=always --style=numbers --paging=never --line-range=:300 -- {}"'
-                ' --preview-window="right,50%,wrap,hidden"'
-                ' --bind=ctrl-o:toggle-preview'
-                ' --header="Tab: select | Enter: insert | Ctrl+o: preview | Esc: cancel"'
-            ) -join ''
-        }
+            $env:FZF_ALT_C_OPTS = @(
+                '--scheme=path'
+                '--no-multi'
+                '--prompt="Directory > "'
+                '--header="Enter: change directory | Esc: cancel"'
+            ) -join ' '
 
-        <#
+            $env:FZF_CTRL_R_OPTS = @(
+                '--no-multi'
+                '--prompt="History > "'
+                '--header="Enter: insert command | Esc: cancel"'
+            ) -join ' '
+
+            # Locate optimal `fd` command tool
+            $fdCommand = Get-Command fd -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+            if (-not $fdCommand) {
+                $fdCommand = Get-Command fdfind -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+            }
+
+            if ($fdCommand) {
+                $excludeOptions = @(
+                    '.git', '.cache', 'node_modules', '.venv', 'venv'
+                    '__pycache__', 'AppData', '*RECYCLE.BIN'
+                    '*.vdi', '*.vhd', '*.vhdx'
+                ) | ForEach-Object { '--exclude "{0}"' -f $_ }
+
+                $fdOptions = @(
+                    '--hidden'
+                    '--color=never'
+                    $excludeOptions
+                ) -join ' '
+
+                $env:FZF_DEFAULT_COMMAND = "$($fdCommand.Name) --type f $fdOptions"
+                $env:FZF_CTRL_T_COMMAND = $env:FZF_DEFAULT_COMMAND
+                $env:FZF_ALT_C_COMMAND = "$($fdCommand.Name) --type d $fdOptions"
+            }
+            else {
+                Write-Warning 'Install fd (fd-find on Ubuntu) for optimized file filtering.'
+            }
+
+            <#
         .SYNOPSIS
             Imports and configures PSFzf on first use (importing it costs ~300 ms at startup).
         #>
-        function global:Initialize-ProfilePsFzf {
-            if (Get-Module PSFzf) { return $true }
+            function global:Initialize-ProfilePsFzf {
+                try {
+                    if (-not $script:ProfileFzfPreviewConfigured) {
+                        $batCommand = Get-Command bat -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+                        if (-not $batCommand) {
+                            $batCommand = Get-Command batcat -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+                        }
+                        if ($batCommand) {
+                            $env:FZF_CTRL_T_OPTS += @(
+                                ' --preview="'
+                                $batCommand.Name
+                                ' --color=always --style=numbers --paging=never --line-range=:300 -- {}"'
+                                ' --preview-window="right,50%,wrap,hidden"'
+                                ' --bind=ctrl-o:toggle-preview'
+                                ' --header="Tab: select | Enter: insert | Ctrl+o: preview | Esc: cancel"'
+                            ) -join ''
+                        }
+                        $script:ProfileFzfPreviewConfigured = $true
+                    }
 
-            try {
-                Import-Module PSFzf -Global -ErrorAction Stop
+                    if (Get-Module PSFzf) { return $true }
+                    Import-Module PSFzf -Global -ErrorAction Stop
 
-                Set-PsFzfOption `
-                    -PSReadlineChordProvider 'Ctrl+t' `
-                    -PSReadlineChordReverseHistory 'Ctrl+r' `
-                    -PSReadlineChordSetLocation 'Alt+c' `
-                    -ErrorAction Stop
+                    Set-PsFzfOption `
+                        -PSReadlineChordProvider 'Ctrl+t' `
+                        -PSReadlineChordReverseHistory 'Ctrl+r' `
+                        -PSReadlineChordSetLocation 'Alt+c' `
+                        -ErrorAction Stop
 
-                $fzfParameters = (Get-Command Set-PsFzfOption).Parameters
+                    $fzfParameters = (Get-Command Set-PsFzfOption).Parameters
 
-                if ($fzfParameters.ContainsKey('TabCompletionPreviewWindow')) {
-                    Set-PsFzfOption -TabCompletionPreviewWindow 'hidden|right|down|hidden'
+                    if ($fzfParameters.ContainsKey('TabCompletionPreviewWindow')) {
+                        Set-PsFzfOption -TabCompletionPreviewWindow 'hidden|right|down|hidden'
+                    }
+
+                    Set-PSReadLineKeyHandler -Chord Ctrl+r -ScriptBlock { Invoke-ProfileFzfHistory }
+                    Set-PSReadLineKeyHandler -Key Tab -ScriptBlock { Invoke-FzfTabCompletion }
+                    Set-PSReadLineKeyHandler -Chord Ctrl+f -ScriptBlock { Invoke-FzfTabCompletion }
+                    $true
                 }
-
-                Set-PSReadLineKeyHandler -Key Tab -ScriptBlock { Invoke-FzfTabCompletion }
-                Set-PSReadLineKeyHandler -Chord Ctrl+f -ScriptBlock { Invoke-FzfTabCompletion }
-                $true
+                catch {
+                    Write-Warning "PSFzf initialization failed: $($_.Exception.Message)"
+                    $false
+                }
             }
-            catch {
-                Write-Warning "PSFzf initialization failed: $($_.Exception.Message)"
-                $false
+
+            function global:Invoke-ProfileFzfHistory {
+                if (-not (Initialize-ProfilePsFzf)) { return }
+
+                $line = $null
+                $cursor = 0
+                [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+                # PSFzf passes queries in a quoted process argument; multiline input breaks it.
+                $query = if ($line -match '[\r\n]') { '' } else { $line -replace '"', ' ' }
+                $result = & (Get-Module PSFzf) {
+                    param($query)
+                    $selection = Get-PickedHistory -Query $query -UsePSReadLineHistory
+                    InvokePromptHack
+                    $selection
+                } $query
+                if ($result -is [array]) { $result = $result -join "```n" }
+                if (-not [string]::IsNullOrEmpty($result)) {
+                    [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, $result)
+                }
+            }
+
+            # Placeholder handlers: load PSFzf (which rebinds these chords), then run the requested action.
+            Set-PSReadLineKeyHandler -Chord Ctrl+t -ScriptBlock {
+                if (Initialize-ProfilePsFzf) { Invoke-FzfPsReadlineHandlerProvider }
+            }
+            Set-PSReadLineKeyHandler -Chord Ctrl+r -ScriptBlock {
+                Invoke-ProfileFzfHistory
+            }
+            Set-PSReadLineKeyHandler -Chord Alt+c -ScriptBlock {
+                if (Initialize-ProfilePsFzf) { Invoke-FzfPsReadlineHandlerSetLocation }
+            }
+            Set-PSReadLineKeyHandler -Chord Tab, Ctrl+f -ScriptBlock {
+                if (Initialize-ProfilePsFzf) { Invoke-FzfTabCompletion }
+                else { [Microsoft.PowerShell.PSConsoleReadLine]::MenuComplete() }
             }
         }
 
-        # Placeholder handlers: load PSFzf (which rebinds these chords), then run the requested action.
-        Set-PSReadLineKeyHandler -Chord Ctrl+t -ScriptBlock {
-            if (Initialize-ProfilePsFzf) { Invoke-FzfPsReadlineHandlerProvider }
-        }
-        Set-PSReadLineKeyHandler -Chord Ctrl+r -ScriptBlock {
-            if (Initialize-ProfilePsFzf) { Invoke-FzfPsReadlineHandlerHistory }
-        }
-        Set-PSReadLineKeyHandler -Chord Alt+c -ScriptBlock {
-            if (Initialize-ProfilePsFzf) { Invoke-FzfPsReadlineHandlerSetLocation }
-        }
-        Set-PSReadLineKeyHandler -Chord Tab, Ctrl+f -ScriptBlock {
-            if (Initialize-ProfilePsFzf) { Invoke-FzfTabCompletion }
-            else { [Microsoft.PowerShell.PSConsoleReadLine]::MenuComplete() }
-        }
-    }
-
-    <#
+        <#
     .SYNOPSIS
         Fuzzy find, select, and switch/attach to a running Zellij session.
     #>
-    function fs {
-        param()
-        $previousExitCode = $global:LASTEXITCODE
+        function fs {
+            param()
+            $previousExitCode = $global:LASTEXITCODE
 
+            try {
+                if (-not (Test-Cmd fzf)) {
+                    Write-Warning "fzf is required for the session picker."
+                    return
+                }
+
+                $zellij = Get-Command zellij -ErrorAction Ignore
+                if (-not $zellij) {
+                    Write-Warning "zellij is not installed or available in PATH."
+                    return
+                }
+
+                $sessions = & $zellij list-sessions --short --no-formatting 2>$null
+
+                if ($LASTEXITCODE -ne 0 -or -not $sessions) {
+                    Write-Warning "No running Zellij sessions found."
+                    return
+                }
+
+                $selectedSession = $sessions | fzf `
+                    --height=40% `
+                    --layout=reverse `
+                    --no-multi `
+                    --prompt="Zellij Session > " `
+                    --header="Enter: attach/switch | Esc: cancel"
+
+                if ($LASTEXITCODE -in 1, 130 -or [string]::IsNullOrWhiteSpace($selectedSession)) {
+                    return
+                }
+
+                $sessionName = $selectedSession.Trim()
+
+                if ($env:ZELLIJ) {
+                    & $zellij action switch-session $sessionName
+                }
+                else {
+                    & $zellij attach $sessionName
+                }
+            }
+            finally {
+                $global:LASTEXITCODE = $previousExitCode
+            }
+        }
+
+        # Bind F4 / Alt+g for interactive local Git branch selection
+        Set-PSReadLineKeyHandler -Chord 'Alt+g', 'Escape,g', 'F4' `
+            -BriefDescription 'SelectGitBranch' `
+            -LongDescription 'Select and insert a local Git branch via fzf' `
+            -ScriptBlock {
+            $previousExitCode = $global:LASTEXITCODE
+
+            try {
+                if (-not (Test-Cmd git) -or -not (Test-Cmd fzf)) {
+                    return
+                }
+
+                git rev-parse --git-dir 2>$null | Out-Null
+                if ($LASTEXITCODE -ne 0) { return }
+
+                $branches = @(git branch --format='%(refname:short)' 2>&1)
+
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Warning "Unable to list branches: $($branches -join "`n")"
+                    return
+                }
+
+                if ($branches.Count -eq 0) {
+                    Write-Warning 'This repository has no local branches.'
+                    return
+                }
+
+                $branch = $branches | fzf `
+                    --height=40% `
+                    --layout=reverse `
+                    --no-multi `
+                    --no-preview `
+                    --prompt='Branch > ' `
+                    --header='Enter: insert branch | Esc: cancel'
+
+                $selectionExitCode = $LASTEXITCODE
+
+                if ($selectionExitCode -in 1, 130) { return }
+
+                if ($selectionExitCode -ne 0) {
+                    Write-Warning "fzf failed (exit code $selectionExitCode)."
+                    return
+                }
+
+                if (-not [string]::IsNullOrWhiteSpace($branch)) {
+                    $quotedBranch = "'" + $branch.Trim().Replace("'", "''") + "'"
+                    [Microsoft.PowerShell.PSConsoleReadLine]::Insert($quotedBranch)
+                }
+            }
+            finally {
+                $global:LASTEXITCODE = $previousExitCode
+            }
+        }
+
+        # Setup automated dynamic completions for external binaries.
+        # docker is omitted: it only exists inside WSL, and a failed PATH lookup costs ~150 ms per pane.
         try {
-            if (-not (Test-Cmd fzf)) {
-                Write-Warning "fzf is required for the session picker."
-                return
-            }
-
-            $zellij = Get-Command zellij -ErrorAction Ignore
-            if (-not $zellij) {
-                Write-Warning "zellij is not installed or available in PATH."
-                return
-            }
-
-            $sessions = & $zellij list-sessions --short --no-formatting 2>$null
-
-            if ($LASTEXITCODE -ne 0 -or -not $sessions) {
-                Write-Warning "No running Zellij sessions found."
-                return
-            }
-
-            $selectedSession = $sessions | fzf `
-                --height=40% `
-                --layout=reverse `
-                --no-multi `
-                --prompt="Zellij Session > " `
-                --header="Enter: attach/switch | Esc: cancel"
-
-            if ($LASTEXITCODE -in 1, 130 -or [string]::IsNullOrWhiteSpace($selectedSession)) {
-                return
-            }
-
-            $sessionName = $selectedSession.Trim()
-
-            if ($env:ZELLIJ) {
-                & $zellij action switch-session $sessionName
-            }
-            else {
-                & $zellij attach $sessionName
+            $completionCache = Get-ProfileCompletionCache -Exe gh -Arguments @('completion', '-s', 'powershell')
+            if ($completionCache) {
+                . $completionCache
             }
         }
-        finally {
-            $global:LASTEXITCODE = $previousExitCode
+        catch {
+            Write-Warning "gh completion initialization failed: $($_.Exception.Message)"
         }
-    }
 
-    # Bind F4 / Alt+g for interactive local Git branch selection
-    Set-PSReadLineKeyHandler -Chord 'Alt+g', 'Escape,g', 'F4' `
-        -BriefDescription 'SelectGitBranch' `
-        -LongDescription 'Select and insert a local Git branch via fzf' `
-        -ScriptBlock {
-        $previousExitCode = $global:LASTEXITCODE
+        if (Test-Cmd dotnet) {
+            Register-ArgumentCompleter -Native -CommandName dotnet -ScriptBlock {
+                param($wordToComplete, $commandAst, $cursorPosition)
 
-        try {
-            if (-not (Test-Cmd git) -or -not (Test-Cmd fzf)) {
-                return
-            }
-
-            git rev-parse --git-dir 2>$null | Out-Null
-            if ($LASTEXITCODE -ne 0) { return }
-
-            $branches = @(git branch --format='%(refname:short)' 2>&1)
-
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning "Unable to list branches: $($branches -join "`n")"
-                return
-            }
-
-            if ($branches.Count -eq 0) {
-                Write-Warning 'This repository has no local branches.'
-                return
-            }
-
-            $branch = $branches | fzf `
-                --height=40% `
-                --layout=reverse `
-                --no-multi `
-                --no-preview `
-                --prompt='Branch > ' `
-                --header='Enter: insert branch | Esc: cancel'
-
-            $selectionExitCode = $LASTEXITCODE
-
-            if ($selectionExitCode -in 1, 130) { return }
-
-            if ($selectionExitCode -ne 0) {
-                Write-Warning "fzf failed (exit code $selectionExitCode)."
-                return
-            }
-
-            if (-not [string]::IsNullOrWhiteSpace($branch)) {
-                $quotedBranch = "'" + $branch.Trim().Replace("'", "''") + "'"
-                [Microsoft.PowerShell.PSConsoleReadLine]::Insert($quotedBranch)
+                dotnet complete --position $cursorPosition $commandAst.ToString() |
+                Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+                ForEach-Object {
+                    [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+                }
             }
         }
-        finally {
-            $global:LASTEXITCODE = $previousExitCode
-        }
-    }
-
-    # Setup automated dynamic completions for external binaries.
-    # docker is omitted: it only exists inside WSL, and a failed PATH lookup costs ~150 ms per pane.
-    try {
-        $completionCache = Get-ProfileCompletionCache -Exe gh -Arguments @('completion', '-s', 'powershell')
-        if ($completionCache) {
-            . $completionCache
-        }
-    }
-    catch {
-        Write-Warning "gh completion initialization failed: $($_.Exception.Message)"
-    }
-
-    if (Test-Cmd dotnet) {
-        Register-ArgumentCompleter -Native -CommandName dotnet -ScriptBlock {
-            param($wordToComplete, $commandAst, $cursorPosition)
-
-            dotnet complete --position $cursorPosition $commandAst.ToString() |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-            ForEach-Object {
-                [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
-            }
-        }
-    }
 
         if (Test-Cmd winget) {
             Register-ArgumentCompleter -Native -CommandName winget -ScriptBlock {
@@ -602,8 +673,11 @@ if ($IsWindows) {
         $originalPath = $env:Path
 
         try {
-            $env:Path = ($originalPath -split ';' |
-                Where-Object { $_.TrimEnd('\') -ine '{{PATH_DROP}}' }) -join ';'
+            if ($env:DOTFILES_PATH_DROP) {
+                $drop = $env:DOTFILES_PATH_DROP.TrimEnd('\')
+                $env:Path = ($originalPath -split ';' |
+                    Where-Object { $_.TrimEnd('\') -ine $drop }) -join ';'
+            }
 
             if ($MyInvocation.ExpectingInput) {
                 $input | & "$env:SystemRoot\System32\wsl.exe" @args
@@ -627,12 +701,12 @@ foreach ($name in 'gcb', 'gcm', 'gps') {
     if (Test-Path "Alias:$name") {
         Remove-Item "Alias:$name" -Force -ErrorAction Stop
     }
+}
 
-    <#
+<#
 .SYNOPSIS
     Navigates directly to the root directory of the current Git repository.
 #>
-}
 
 function Set-GitRoot {
     $root = git rev-parse --show-toplevel

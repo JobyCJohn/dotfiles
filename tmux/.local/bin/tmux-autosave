@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+interval=$((15 * 60))
+printf -v now '%(%s)T' -1
+
+exec 9>"/tmp/tmux-autosave-$EUID.lock"
+flock -n 9 || exit 0
+
+last=$(tmux show-option -gqv @autosave-last)
+if [[ -z "$last" ]]; then
+    tmux set-option -g @autosave-last "$now"
+    exit 0
+fi
+(( now - last >= interval )) || exit 0
+
+save=$(tmux show-option -gqv @resurrect-save-script-path)
+[[ -n "$save" && -x "$save" ]] || exit 0
+tmux set-option -g @autosave-last "$now"
+"$save" quiet >/dev/null 2>&1 &
