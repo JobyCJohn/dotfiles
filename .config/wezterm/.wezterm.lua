@@ -1,93 +1,111 @@
 local wezterm = require("wezterm")
-local act = wezterm.action
+local status = require("dotfiles.status")
+local plugins = require("dotfiles.plugins")
+local config = wezterm.config_builder()
 
--- local session_manager = require("wezterm-session-manager/session-manager")
--- wezterm.on("save_session", function(window)
--- 	session_manager.save_state(window)
--- end)
--- wezterm.on("load_session", function(window)
--- 	session_manager.load_state(window)
--- end)
--- wezterm.on("restore_session", function(window)
--- 	session_manager.restore_state(window)
--- end)
+-- Core behavior and GPU rendering
+config.automatically_reload_config = true
+config.front_end = "WebGpu"
+config.webgpu_power_preference = "HighPerformance"
+config.audible_bell = "Disabled"
+config.scrollback_lines = 50000
+config.window_close_confirmation = "NeverPrompt"
 
-local default_prog = nil
-if string.find(wezterm.target_triple, "windows") then
-	default_prog = { "pwsh.exe", "-NoLogo" }
+-- Shell selection
+local function find_pwsh()
+    local found_on_path, path_output = wezterm.run_child_process({ "where.exe", "pwsh.exe" })
+    if found_on_path and path_output then
+        for path in path_output:gmatch("[^\r\n]+") do
+            return path
+        end
+    end
+
+    local program_files = os.getenv("ProgramFiles")
+    if program_files then
+        local powershell = program_files:gsub("\\", "/") .. "/PowerShell/"
+        local candidates = wezterm.glob(powershell .. "7/pwsh.exe") or {}
+        if #candidates == 0 then
+            candidates = wezterm.glob(powershell .. "*/pwsh.exe") or {}
+        end
+        if #candidates > 0 then
+            return candidates[1]
+        end
+    end
+
+    return "powershell.exe"
 end
 
-return {
-	audible_bell = "Disabled",
-	color_scheme = "tokyonight_night",
+if wezterm.target_triple:find("windows") then
+    config.default_prog = { find_pwsh(), "-NoLogo" }
+    config.unix_domains = {
+        { name = "persistent", socket_path = wezterm.home_dir .. "/.wezterm-persistent.sock" },
+    }
+    config.default_gui_startup_args = { "connect", "persistent" }
+end
 
-	default_prog = default_prog,
-    font = wezterm.font_with_fallback {
-        "MesloLGL Nerd Font Mono",
-        "Noto Sans Mono"
-    },
-	font_size = 10,
-
-	initial_cols = 120,
-	initial_rows = 30,
-
-	scrollback_lines = 5000,
-	enable_tab_bar = false,
-	hide_tab_bar_if_only_one_tab = true,
-
-	use_dead_keys = false,
-	send_composed_key_when_left_alt_is_pressed = false,
-	send_composed_key_when_right_alt_is_pressed = false,
-	-- disable_default_key_bindings = true,
-
-	cursor_blink_ease_out = "Constant",
-	default_cursor_style = "BlinkingBar",
-	force_reverse_video_cursor = true,
-
-	window_close_confirmation = "NeverPrompt",
-	window_background_opacity = 0.90,
-	window_padding = { left = 2, right = 2, top = 8, bottom = 32 },
-
-	leader = { key = "Space", mods = "CTRL", timeout_milliseconds = 1000 },
-	keys = {
-		{ key = "-", mods = "LEADER", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
-		{ key = "\\", mods = "LEADER", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
-		{ key = "s", mods = "LEADER", action = act({ SplitVertical = { domain = "CurrentPaneDomain" } }) },
-		{ key = "v", mods = "LEADER", action = act({ SplitHorizontal = { domain = "CurrentPaneDomain" } }) },
-
-		{ key = "h", mods = "LEADER", action = act({ ActivatePaneDirection = "Left" }) },
-		{ key = "j", mods = "LEADER", action = act({ ActivatePaneDirection = "Down" }) },
-		{ key = "k", mods = "LEADER", action = act({ ActivatePaneDirection = "Up" }) },
-		{ key = "l", mods = "LEADER", action = act({ ActivatePaneDirection = "Right" }) },
-
-		{ key = "x", mods = "LEADER", action = act({ CloseCurrentPane = { confirm = true } }) },
-		{
-			key = "/",
-			mods = "LEADER",
-			action = act.Multiple({ act.CopyMode("ClearPattern"), act.Search({ CaseInSensitiveString = "" }) }),
-		},
-		{ key = "Escape", mods = "LEADER", action = act.ActivateCopyMode },
-		{ key = "Enter", mods = "LEADER", action = act.ToggleFullScreen },
-
-		{ key = "h", mods = "CTRL|SHIFT", action = act({ AdjustPaneSize = { "Left", 2 } }) },
-		{ key = "j", mods = "CTRL|SHIFT", action = act({ AdjustPaneSize = { "Down", 2 } }) },
-		{ key = "k", mods = "CTRL|SHIFT", action = act({ AdjustPaneSize = { "Up", 2 } }) },
-		{ key = "l", mods = "CTRL|SHIFT", action = act({ AdjustPaneSize = { "Right", 2 } }) },
-
-        -- { key = 'UpArrow', mods = 'SHIFT|CTRL', action = act.ActivatePaneDirection 'Up' },
-        -- { key = 'DownArrow', mods = 'SHIFT|CTRL', action = act.ActivatePaneDirection 'Down' },
-        -- { key = 'LeftArrow', mods = 'SHIFT|CTRL', action = act.ActivatePaneDirection 'Left' },
-        -- { key = 'RightArrow', mods = 'SHIFT|CTRL', action = act.ActivatePaneDirection 'Right' },
-
-        { key = '0', mods = 'CTRL', action = act.ResetFontSize },
-        { key = '+', mods = 'CTRL', action = act.IncreaseFontSize },
-        { key = '-', mods = 'CTRL', action = act.DecreaseFontSize },
-
-        { key = 'N', mods = 'CTRL', action = act.SpawnWindow },
-        { key = 'P', mods = 'CTRL', action = act.ActivateCommandPalette },
-
-        -- { key = "S", mods = "LEADER", action = wezterm.action({ EmitEvent = "save_session" }) },
-		-- { key = "L", mods = "LEADER", action = wezterm.action({ EmitEvent = "load_session" }) },
-		-- { key = "R", mods = "LEADER", action = wezterm.action({ EmitEvent = "restore_session" }) },
-	},
+-- Appearance and hyperlinks
+local extra_hyperlink_rules = {
+    { regex = "\\((\\w+://\\S+)\\)", format = "$1", highlight = 1 },
+    { regex = "\\[(\\w+://\\S+)\\]", format = "$1", highlight = 1 },
+    { regex = "\\{(\\w+://\\S+)\\}", format = "$1", highlight = 1 },
+    { regex = "<(\\w+://\\S+)>", format = "$1", highlight = 1 },
+    { regex = "[^(]\\b(\\w+://\\S+[)/a-zA-Z0-9-]+)", format = "$1", highlight = 1 },
+    { regex = "\\b\\w+@[\\w-]+(\\.[\\w-]+)+\\b", format = "mailto:$0" },
 }
+
+config.font = wezterm.font_with_fallback({
+    "MesloLGL Nerd Font Mono",
+    "Consolas",
+})
+config.font_size = 10.0
+config.adjust_window_size_when_changing_font_size = false
+
+config.color_scheme = "Catppuccin Mocha"
+config.default_cursor_style = "SteadyBlock"
+config.colors = {
+    cursor_bg = "#f5e0dc",
+    cursor_border = "#f5e0dc",
+    cursor_fg = "#1e1e2e",
+}
+
+config.window_background_opacity = 1.0
+config.window_decorations = "RESIZE"
+config.window_padding = {
+    left = 8,
+    right = 8,
+    top = 8,
+    bottom = 8,
+}
+config.inactive_pane_hsb = {
+    saturation = 0.85,
+    brightness = 0.70,
+}
+
+config.enable_tab_bar = true
+config.hide_tab_bar_if_only_one_tab = false
+config.use_fancy_tab_bar = false
+config.tab_bar_at_bottom = true
+status.apply(config)
+
+wezterm.on("gui-attached", function()
+    local workspace = wezterm.mux.get_active_workspace()
+    for _, window in ipairs(wezterm.mux.all_windows()) do
+        if window:get_workspace() == workspace and window:gui_window() then
+            window:gui_window():maximize()
+        end
+    end
+end)
+
+config.hyperlink_rules = wezterm.default_hyperlink_rules()
+for _, rule in ipairs(extra_hyperlink_rules) do
+    table.insert(config.hyperlink_rules, rule)
+end
+
+-- Pane and tab navigation
+local panes = require("dotfiles.panes")
+
+require("dotfiles.keys").apply(config, panes, plugins)
+plugins.apply(config)
+wezterm.on("update-status", panes.update_status)
+
+return config
