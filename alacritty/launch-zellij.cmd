@@ -1,14 +1,14 @@
 @echo off
 rem Alacritty shell: attach to the native Windows Zellij "main" session (created if missing).
-rem Panes inherit this PATH, so {{PATH_DROP}} is dropped here.
-rem %VAR:x=y% replacement is case-insensitive; it runs twice to catch adjacent duplicates.
 setlocal DisableDelayedExpansion
-set "PATH=;%PATH%;"
-set "PATH=%PATH:;{{PATH_DROP}}\;=;%"
-set "PATH=%PATH:;{{PATH_DROP}};=;%"
-set "PATH=%PATH:;{{PATH_DROP}}\;=;%"
-set "PATH=%PATH:;{{PATH_DROP}};=;%"
-set "PATH=%PATH:~1,-1%"
+cd /d "%USERPROFILE%" || exit /b 1
+if defined DOTFILES_PATH_DROP call "%~dp0drop-path.cmd"
+set "PATH=%APPDATA%\Zellij\config;%PATH%"
 rem The pane shell (pwsh -NoLogo wrapper) is set by default_shell in zellij\config.kdl.
+where zellij.exe >nul 2>nul
+if errorlevel 1 goto local_zellij
+zellij.exe attach --create main
+exit /b %ERRORLEVEL%
+:local_zellij
 "%LOCALAPPDATA%\Zellij\zellij.exe" attach --create main
 exit /b %ERRORLEVEL%
