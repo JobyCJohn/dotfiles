@@ -65,5 +65,5 @@ else
 fi
 
 if ! command -v fzf >/dev/null && [[ ! -x "$HOME/.local/bin/fzf" ]]; then
-    echo "note    fzf is required for the Ctrl+a, f sessionizer" >&2
+    echo "note    fzf is required for the Ctrl+b, f sessionizer" >&2
 fi

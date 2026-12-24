@@ -227,7 +227,7 @@ if ($interactiveConsole) {
                 Set-PSReadLineOption -PredictionViewStyle InlineView
             }
 
-            # Catppuccin Mocha, matching Alacritty and Zellij.
+            # Catppuccin Mocha, matching Alacritty and tmux.
             # InlinePrediction is a fixed truecolor: the default relies on SGR dim, which renders too faint a difference here.
             Set-PSReadLineOption -Colors @{
                 Command          = '#89b4fa'  # blue
@@ -313,12 +313,6 @@ if ($interactiveConsole) {
             }
         }
 
-        # Keep .NET's process folder in step with Set-Location, for [IO.File] calls with relative paths.
-        function Send-WeztermWorkingDirectory([string]$Path) {
-            $uri = ([Uri]::new($Path)).AbsoluteUri -replace '^file:///', "file://$env:COMPUTERNAME/"
-            [Console]::Write("`e]7;$uri`e\")
-        }
-
         function Sync-TmuxPanePath([string]$Path) {
             if (-not ($IsWindows -and $env:TMUX_PANE -and $env:DOTFILES_TMUX_SOCKET)) { return }
             $previousExitCode = $global:LASTEXITCODE
@@ -340,18 +334,13 @@ if ($interactiveConsole) {
             }
         }
 
+        # Keep .NET's process folder in step with Set-Location, for [IO.File] calls with relative paths.
         $ExecutionContext.InvokeCommand.LocationChangedAction = {
             param($source, $eventArgs)
             if ($eventArgs.NewPath -and $eventArgs.NewPath.Provider.Name -eq 'FileSystem') {
                 [Environment]::CurrentDirectory = $eventArgs.NewPath.ProviderPath
-                if ($env:WEZTERM_PANE) {
-                    Send-WeztermWorkingDirectory $eventArgs.NewPath.ProviderPath
-                }
                 Sync-TmuxPanePath $eventArgs.NewPath.ProviderPath
             }
-        }
-        if ($env:WEZTERM_PANE -and $PWD.Provider.Name -eq 'FileSystem') {
-            Send-WeztermWorkingDirectory $PWD.ProviderPath
         }
         if ($PWD.Provider.Name -eq 'FileSystem') {
             Sync-TmuxPanePath $PWD.ProviderPath
@@ -505,58 +494,6 @@ if ($interactiveConsole) {
             Set-PSReadLineKeyHandler -Chord Tab, Ctrl+f -ScriptBlock {
                 if (Initialize-ProfilePsFzf) { Invoke-FzfTabCompletion }
                 else { [Microsoft.PowerShell.PSConsoleReadLine]::MenuComplete() }
-            }
-        }
-
-        <#
-    .SYNOPSIS
-        Fuzzy find, select, and switch/attach to a running Zellij session.
-    #>
-        function fs {
-            param()
-            $previousExitCode = $global:LASTEXITCODE
-
-            try {
-                if (-not (Test-Cmd fzf)) {
-                    Write-Warning "fzf is required for the session picker."
-                    return
-                }
-
-                $zellij = Get-Command zellij -ErrorAction Ignore
-                if (-not $zellij) {
-                    Write-Warning "zellij is not installed or available in PATH."
-                    return
-                }
-
-                $sessions = & $zellij list-sessions --short --no-formatting 2>$null
-
-                if ($LASTEXITCODE -ne 0 -or -not $sessions) {
-                    Write-Warning "No running Zellij sessions found."
-                    return
-                }
-
-                $selectedSession = $sessions | fzf `
-                    --height=40% `
-                    --layout=reverse `
-                    --no-multi `
-                    --prompt="Zellij Session > " `
-                    --header="Enter: attach/switch | Esc: cancel"
-
-                if ($LASTEXITCODE -in 1, 130 -or [string]::IsNullOrWhiteSpace($selectedSession)) {
-                    return
-                }
-
-                $sessionName = $selectedSession.Trim()
-
-                if ($env:ZELLIJ) {
-                    & $zellij action switch-session $sessionName
-                }
-                else {
-                    & $zellij attach $sessionName
-                }
-            }
-            finally {
-                $global:LASTEXITCODE = $previousExitCode
             }
         }
 

@@ -1,5 +1,5 @@
 # WSL zsh mirrors the Windows PowerShell profile.
-# In tmux, press Ctrl+a Ctrl+a for beginning-of-line.
+# In tmux, press Ctrl+b Ctrl+b to send Ctrl+b to the shell.
 
 typeset -U path
 path=("$HOME/.local/bin" $path)
@@ -59,22 +59,17 @@ fi
 
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
-alias ls='ls --color=auto'
-alias ll='ls -lah'
+if (( $+commands[eza] )); then
+    alias ls='eza --group-directories-first --icons --color=auto'
+    alias ll='eza --long --all --group-directories-first --header --git --icons --color=auto --time-style=long-iso'
+else
+    alias ls='ls --color=auto'
+    alias ll='ls -lah'
+fi
 alias vim=nvim
 
 if (( $+commands[oh-my-posh] )) && [[ -r ~/.oh-my-posh/spaceship.omp.json ]]; then
     eval "$(oh-my-posh init zsh --config ~/.oh-my-posh/spaceship.omp.json)"
-
-    # Zellij runs on Windows; translate mounted Windows folders before reporting them.
-    _wsl_report_folder() {
-        PS1=${PS1//$'\e]9;9;'[^$'\e']#$'\e\\'/}
-        if [[ $PWD == /mnt/[a-z] || $PWD == /mnt/[a-z]/* ]]; then
-            local rest=${PWD#/mnt/?}
-            print -rn -- $'\e]9;9;'"${(U)PWD[6]}:${${rest:-/}//\//\\}"$'\e\\'
-        fi
-    }
-    precmd_functions+=(_wsl_report_folder)
 fi
 
 [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&

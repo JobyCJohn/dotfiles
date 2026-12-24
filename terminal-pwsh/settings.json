@@ -83,10 +83,10 @@
                 "tabTitle": "PS7 (Admin)"
             },
             {
-                "commandline": "\"%SystemRoot%\\System32\\cmd.exe\" /d /s /c \"\"%APPDATA%\\alacritty\\launch-zellij.cmd\"\"",
+                "commandline": "\"%SystemRoot%\\System32\\cmd.exe\" /d /s /c \"\"%APPDATA%\\alacritty\\launch-tmux.cmd\"\"",
                 "guid": "{cfef3833-56b8-4476-9296-ba99db46e607}",
-                "name": "Zellij",
-                "tabTitle": "Zellij"
+                "name": "tmux (WSL)",
+                "tabTitle": "tmux (WSL)"
             }
         ]
     },

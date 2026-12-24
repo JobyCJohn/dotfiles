@@ -10,7 +10,33 @@ else
         tmux display-message "fzf is required for the sessionizer"
         exit 1
     fi
-    selected=$(find /mnt/c/DEV /mnt/d/DEV-EXT -mindepth 1 -maxdepth 2 -type d 2>/dev/null | fzf --layout=reverse || true)
+
+    roots_file="$HOME/.config/tmux/sessionizer-paths"
+    roots=()
+    if [[ -f "$roots_file" ]]; then
+        while IFS= read -r root || [[ -n "$root" ]]; do
+            root="${root%$'\r'}"
+            [[ -z "$root" || "$root" == \#* ]] && continue
+            [[ -d "$root" ]] && roots+=("$root")
+        done < "$roots_file"
+    else
+        windows_home=""
+        if windows_cmd=$(command -v cmd.exe 2>/dev/null); then
+            win_path=$(cd "$(dirname "$windows_cmd")" && "$windows_cmd" /d /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r') || true
+            windows_home=$(wslpath -u "$win_path" 2>/dev/null) || true
+        fi
+        if [[ -d "$windows_home" ]]; then
+            roots+=("$windows_home")
+        else
+            roots+=("$HOME")
+        fi
+    fi
+
+    if ((${#roots[@]} == 0)); then
+        tmux display-message "No valid directories in $roots_file"
+        exit 1
+    fi
+    selected=$(find "${roots[@]}" -mindepth 1 -maxdepth 2 -type d 2>/dev/null | fzf --layout=reverse || true)
 fi
 
 [[ -n "$selected" ]] || exit 0
