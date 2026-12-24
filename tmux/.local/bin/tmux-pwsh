@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+target_path=""
+if [ -n "${TMUX_PANE:-}" ]; then
+    target_path=$(tmux display-message -p -t "$TMUX_PANE" '#{pane_current_path}' 2>/dev/null || true)
+fi
+
+target_path="${target_path:-$PWD}"
+win_path=$(wslpath -w "$target_path" 2>/dev/null || true)
+
+export DOTFILES_TMUX_DISTRO="${WSL_DISTRO_NAME:-}"
+export DOTFILES_TMUX_SOCKET="${TMUX%%,*}"
+for name in TMUX_PANE DOTFILES_TMUX_DISTRO DOTFILES_TMUX_SOCKET; do
+    case ":${WSLENV:-}:" in
+        *:"$name":*|*:"$name"/*:*) ;;
+        *) export WSLENV="${WSLENV:+$WSLENV:}$name" ;;
+    esac
+done
+
+pwsh="/mnt/c/Program Files/PowerShell/7/pwsh.exe"
+if [ ! -x "$pwsh" ]; then
+    pwsh=$(command -v pwsh.exe 2>/dev/null || echo "pwsh.exe")
+fi
+export DOTFILES_PWSH_WSL="$pwsh"
+
+if [ -n "$win_path" ]; then
+    exec "$pwsh" -NoLogo -WorkingDirectory "$win_path"
+else
+    exec "$pwsh" -NoLogo
+fi

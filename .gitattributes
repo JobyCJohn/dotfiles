@@ -12,6 +12,7 @@
 # Symlinked into or run by WSL: CR breaks bash and zsh
 zsh/**  text eol=lf
 wsl/**  text eol=lf
+tmux/** text eol=lf
 
 # Config, data, and documentation: force LF across all OSes
 *.json text eol=lf

@@ -1,5 +1,5 @@
 # WSL zsh mirrors the Windows PowerShell profile.
-# Ctrl+a belongs to Zellij; press Ctrl+a Ctrl+a for beginning-of-line.
+# In tmux, press Ctrl+a Ctrl+a for beginning-of-line.
 
 typeset -U path
 path=("$HOME/.local/bin" $path)
@@ -29,7 +29,7 @@ WORDCHARS=${WORDCHARS/\/}
 if (( $+commands[fzf] )); then
     export FZF_DEFAULT_OPTS="--layout=reverse --border=rounded --info=inline --ansi --cycle \
 --bind=ctrl-d:half-page-down,ctrl-u:half-page-up \
---color=bg:-1,fg:#eeeeee,bg+:#5e2750,fg+:#ffffff,hl:#e95420,hl+:#ff9b71,pointer:#e95420,marker:#e95420,prompt:#e95420,info:#aea79f,header:#aea79f,border:#77216f"
+--color=bg:-1,fg:#cdd6f4,bg+:#313244,fg+:#cdd6f4,hl:#f38ba8,hl+:#f38ba8,pointer:#f5e0dc,marker:#b4befe,prompt:#89b4fa,info:#cba6f7,header:#a6e3a1,border:#585b70,spinner:#f5e0dc"
     export FZF_CTRL_T_OPTS="--scheme=path --prompt='Files > ' --header='Tab: select | Enter: insert | Esc: cancel'"
     export FZF_ALT_C_OPTS="--scheme=path --no-multi --prompt='Directory > ' --header='Enter: change directory | Esc: cancel'"
     export FZF_CTRL_R_OPTS="--no-multi --prompt='History > ' --header='Enter: insert command | Esc: cancel'"

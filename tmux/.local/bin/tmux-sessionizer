@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+if [[ $# -eq 1 ]]; then
+    selected="$1"
+else
+    if ! command -v fzf >/dev/null 2>&1; then
+        tmux display-message "fzf is required for the sessionizer"
+        exit 1
+    fi
+    selected=$(find /mnt/c/DEV /mnt/d/DEV-EXT -mindepth 1 -maxdepth 2 -type d 2>/dev/null | fzf --layout=reverse || true)
+fi
+
+[[ -n "$selected" ]] || exit 0
+
+if ! selected=$(realpath -e -- "$selected") || [[ ! -d "$selected" ]]; then
+    tmux display-message "Selected directory is unavailable"
+    exit 1
+fi
+
+find_session() {
+    local id saved path
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        saved=$(tmux show-options -qv -t "$id" @sessionizer-path 2>/dev/null) || continue
+        if [[ -n "$saved" ]]; then
+            [[ "$saved" == "$selected" ]] || continue
+        else
+            path=$(tmux display-message -p -t "$id" '#{session_path}' 2>/dev/null) || continue
+            path=$(realpath -e -- "$path" 2>/dev/null) || continue
+            [[ "$path" == "$selected" ]] || continue
+        fi
+        printf '%s\n' "$id"
+        return 0
+    done < <(tmux list-sessions -F '#{session_id}' 2>/dev/null || true)
+    return 1
+}
+
+base_name=$(basename "$selected" | tr '. :' '___')
+[[ -n "$base_name" && "$base_name" != / ]] || base_name=root
+name="$base_name"
+suffix=1
+while ! session=$(find_session); do
+    if tmux has-session -t "=$name" 2>/dev/null; then
+        ((suffix += 1))
+        name="$base_name-$suffix"
+        continue
+    fi
+    if [[ -z "${TMUX:-}" ]] && ! tmux list-sessions >/dev/null 2>&1; then
+        exec tmux new-session -s "$name" -c "$selected"
+    fi
+    if session=$(tmux new-session -d -P -F '#{session_id}' -s "$name" -c "$selected"); then
+        tmux set-option -t "$session" @sessionizer-path "$selected"
+        break
+    fi
+    if ! tmux has-session -t "=$name" 2>/dev/null; then
+        echo "Could not create tmux session: $name" >&2
+        exit 1
+    fi
+done
+
+if [[ -z "${TMUX:-}" ]]; then
+    exec tmux attach-session -t "$session"
+else
+    exec tmux switch-client -t "$session"
+fi

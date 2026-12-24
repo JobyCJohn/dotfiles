@@ -1,3 +1,6 @@
 @echo off
-if not defined DOTFILES_PATH_DROP exit /b 0
-for /f "usebackq eol=| delims=" %%P in (`powershell.exe -NoProfile -Command "$d=$env:DOTFILES_PATH_DROP.TrimEnd([char]92); ($env:PATH -split ';' | Where-Object { $_.TrimEnd([char]92) -ine $d }) -join ';'"`) do set "PATH=%%P"
+setlocal DisableDelayedExpansion
+for /f "usebackq eol=| delims=" %%P in (`powershell.exe -NoProfile -NonInteractive -Command "$drop=@('R:\sde_tools\pilots'); if ($env:DOTFILES_PATH_DROP) { $drop += $env:DOTFILES_PATH_DROP.TrimEnd('\') }; ($env:PATH -split ';' | Where-Object { $_ -and ($drop -inotcontains $_.Trim().Trim([char]34).TrimEnd('\')) }) -join ';'"`) do (
+    endlocal & set "PATH=%%P" & exit /b 0
+)
+endlocal

@@ -12,9 +12,8 @@ history = 50000
 save_to_clipboard = true
 
 [terminal.shell]
-program = 'cmd.exe'
-# CMD strips the outer quotes before expanding the quoted path.
-args = ["/d", "/s", "/c", '""%APPDATA%\alacritty\launch-zellij.cmd""']
+program = "cmd.exe"
+args = ["/d", "/s", "/c", '""%APPDATA%\alacritty\launch-tmux.cmd""']
 
 [window]
 dynamic_title = false

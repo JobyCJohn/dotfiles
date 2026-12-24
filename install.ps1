@@ -1,7 +1,7 @@
 <#
 Links the terminal setup in this repo into place:
-  Alacritty -> launch-zellij.cmd -> native Zellij (session "main") -> every pane runs Windows pwsh.
-  Run `wsl` in a pane for Linux (zsh); WSL tmux is retired.
+  Alacritty -> launch-tmux.cmd -> tmux in the configured WSL distribution (session "main").
+  The native Windows Zellij configuration remains available separately.
   - %APPDATA%\alacritty\*  (each file)       -> alacritty\
   - %APPDATA%\Zellij\config (folder)         -> zellij\  (config.kdl, keybinds\tmux.kdl)
   - ~\.wezterm.lua                          -> .config\wezterm\.wezterm.lua
@@ -9,9 +9,10 @@ Links the terminal setup in this repo into place:
   - Documents\PowerShell\<profile>           -> terminal-pwsh\Microsoft.PowerShell_profile.ps1
   - ~\.oh-my-posh\spaceship.omp.json        -> oh-my-posh\  (prompt; sets the tab title to the folder)
   - oh-my-posh.exe from the GitHub release, not the winget MSIX (oh-my-posh\install-omp.ps1; re-run to update)
-  - WSL (via wsl\install.sh, asks for sudo):  zsh + oh-my-posh + nvim, ~/.zshrc -> wsl\zshrc,
+  - WSL (via wsl\install.sh, asks for sudo): tmux + zsh + oh-my-posh + nvim, ~/.tmux.conf -> tmux\.tmux.conf,
+    ~/.zshrc -> wsl\zshrc,
     ~/.config/nvim -> the Windows nvim config; see the header of wsl\install.sh
-  - HKCU Run "WSL-tmux-prestart" is removed: WSL and tmux no longer start at logon
+  - HKCU Run "WSL-tmux-prestart" is removed: WSL and tmux start when Alacritty opens
 nvim is not handled here (separate repo).
 
 Needs Developer Mode (symlinks without admin) or an elevated shell, and PowerShell 7.
@@ -141,12 +142,17 @@ if (-not $SkipWSL) {
         if ($LASTEXITCODE -ne 0 -or -not $wslCmd) { throw 'Cannot resolve cmd.exe inside WSL.' }
         & $wsl.Source -d $Distro -e env "WINDOWS_CMD=$wslCmd" bash "$wslRepo/wsl/install.sh" $stamp
         if ($LASTEXITCODE -ne 0) { throw 'wsl/install.sh failed.' }
+        if ([Environment]::GetEnvironmentVariable('DOTFILES_WSL_DISTRO', 'User') -cne $Distro) {
+            [Environment]::SetEnvironmentVariable('DOTFILES_WSL_DISTRO', $Distro, 'User')
+            try { Send-EnvironmentChanged } catch { Write-Warning "WSL distro changed, but notification failed: $_" }
+        }
+        $env:DOTFILES_WSL_DISTRO = $Distro
     }
 } else {
     'skipped WSL setup'
 }
 
-# Zellij runs natively, so the old WSL + tmux logon pre-start is no longer wanted.
+# Start WSL and tmux on demand instead of at logon.
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (Get-ItemProperty $run -Name 'WSL-tmux-prestart' -ErrorAction SilentlyContinue) {
     Remove-ItemProperty $run -Name 'WSL-tmux-prestart'

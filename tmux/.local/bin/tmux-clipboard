@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+action="${1:?Usage: tmux-clipboard copy|paste pane-id}"
+pane="${2:?Usage: tmux-clipboard copy|paste pane-id}"
+
+resolve_pwsh() {
+    if [[ -n "${DOTFILES_PWSH_WSL:-}" && -x "${DOTFILES_PWSH_WSL}" ]]; then
+        printf '%s\n' "$DOTFILES_PWSH_WSL"
+        return 0
+    fi
+    for candidate in \
+        "/mnt/c/Program Files/PowerShell/7/pwsh.exe" \
+        "/mnt/c/Program Files/PowerShell/7-preview/pwsh.exe"
+    do
+        if [[ -x "$candidate" ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    command -v pwsh.exe 2>/dev/null || return 1
+}
+
+pwsh=$(resolve_pwsh)
+encoding='[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); $ErrorActionPreference = "Stop"; '
+
+report_error() {
+    local code=$?
+    printf 'Windows clipboard %s failed for pane %s (exit %s).\n' "$action" "$pane" "$code" >&2
+    tmux display-message -t "$pane" "Windows clipboard $action failed." 2>/dev/null || true
+}
+trap 'report_error' ERR
+
+case "$action" in
+    copy)
+        "$pwsh" -NoLogo -NoProfile -NonInteractive -Command \
+            "${encoding}Set-Clipboard -Value ([Console]::In.ReadToEnd())"
+        ;;
+    paste)
+        temporary=$(mktemp)
+        buffer="mouse-clipboard-$$"
+        buffer_loaded=false
+        cleanup() {
+            rm -f -- "$temporary"
+            if "$buffer_loaded"; then
+                tmux delete-buffer -b "$buffer" 2>/dev/null || true
+            fi
+        }
+        trap cleanup EXIT
+
+        "$pwsh" -NoLogo -NoProfile -NonInteractive -Command \
+            "${encoding}\$text = Get-Clipboard -Raw; if (\$null -ne \$text) { [Console]::Write(\$text.Replace(\"\`r\`n\", \"\`n\")) }" \
+            > "$temporary"
+        if [[ -s "$temporary" ]]; then
+            tmux load-buffer -b "$buffer" "$temporary"
+            buffer_loaded=true
+            tmux copy-mode -q -t "$pane" 2>/dev/null || true
+            tmux paste-buffer -p -b "$buffer" -t "$pane"
+        fi
+        ;;
+    *)
+        printf 'Unknown clipboard action: %s\n' "$action" >&2
+        exit 1
+        ;;
+esac

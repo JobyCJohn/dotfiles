@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # WSL half of install.ps1. Safe to re-run; existing files are renamed to *.bak-<stamp>, never deleted.
-#   - apt: zsh (+ autosuggestions, syntax highlighting), fzf, zoxide, ripgrep, fd, build tools (sudo)
+#   - apt: tmux, zsh (+ autosuggestions, syntax highlighting), fzf, zoxide, ripgrep, fd, build tools (sudo)
 #   - nvim: the Linux build of the same version as the Windows nvim -> ~/.local/opt, ~/.local/bin/nvim
 #   - oh-my-posh: release binary -> ~/.local/bin, checked against the release's checksums.txt
 #   - ~/.zshrc -> wsl/zshrc, ~/.oh-my-posh/spaceship.omp.json -> oh-my-posh/ (prompt shared with pwsh)
 #   - ~/.config/nvim -> the Windows LazyVim checkout (one config for both)
 #   - ~/.local/bin/win32yank.exe -> the Windows nvim's copy (nvim clipboard), ~/.local/bin/fd -> fdfind
-#   - the retired tmux links (~/.tmux.conf, ~/.local/bin/tmux-*) are moved aside
+#   - ~/.tmux.conf and ~/.local/bin/tmux-* -> tmux/
 #   - login shell -> zsh (chsh asks for your password)
 set -euo pipefail
 
@@ -17,8 +17,17 @@ opt="$HOME/.local/opt"
 mkdir -p "$bin" "$opt" "$HOME/.config" "$HOME/.oh-my-posh"
 
 backup() {
-    mv -- "$1" "$1.bak-$stamp"
-    echo "backup  $1 -> $1.bak-$stamp"
+    local destination="$1.bak-$stamp"
+    if [[ -e "$destination" || -L "$destination" ]]; then
+        echo "error   backup already exists: $destination" >&2
+        return 1
+    fi
+    mv -nT -- "$1" "$destination"
+    if [[ -e "$1" || -L "$1" ]]; then
+        echo "error   backup destination appeared during install: $destination" >&2
+        return 1
+    fi
+    echo "backup  $1 -> $destination"
 }
 
 link() {
@@ -46,7 +55,7 @@ win() {
 }
 
 # --- packages --------------------------------------------------------------------------------
-pkgs=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf zoxide ripgrep fd-find unzip curl git build-essential python3)
+pkgs=(tmux zsh zsh-autosuggestions zsh-syntax-highlighting fzf zoxide ripgrep fd-find unzip curl git build-essential python3)
 missing=()
 for p in "${pkgs[@]}"; do
     dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' || missing+=("$p")
@@ -156,10 +165,7 @@ else
     echo "note    win32yank.exe not on the Windows PATH: nvim falls back to the slower pwsh clipboard"
 fi
 
-# tmux is retired (Zellij on Windows replaced it): move aside links into the removed repo folder.
-for f in "$HOME/.tmux.conf" "$bin"/tmux-*; do
-    if [[ -L "$f" && "$(readlink "$f")" == "$repo/tmux/"* ]]; then backup "$f"; fi
-done
+bash "$repo/wsl/install-tmux.sh" "$stamp"
 
 # --- login shell -----------------------------------------------------------------------------
 zsh_path="$(command -v zsh)"

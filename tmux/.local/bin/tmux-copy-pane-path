@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pane="${1:?Usage: tmux-copy-pane-path pane-id}"
+
+path="$(tmux display-message -p -t "$pane" '#{?@pwsh_wsl_path,#{@pwsh_wsl_path},#{pane_current_path}}')"
+printf '%s' "$path" | bash "$HOME/.local/bin/tmux-clipboard" copy "$pane"
+tmux set-buffer -- "$path"
+tmux display-message -t "$pane" 'PWD copied to clipboard!'

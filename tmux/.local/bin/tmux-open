@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pane="${1:?Usage: tmux-open pane-id}"
+target="$(cat)"
+[[ -n "$target" ]] || exit 0
+
+base="$(tmux display-message -p -t "$pane" '#{?@pwsh_wsl_path,#{@pwsh_wsl_path},#{pane_current_path}}')"
+if [[ "$target" == /* && -e "$target" ]]; then
+    target="$(wslpath -w "$target")"
+elif [[ "$target" != /* && -e "$base/$target" ]]; then
+    target="$(wslpath -w "$base/$target")"
+fi
+
+explorer="$(command -v explorer.exe || true)"
+explorer="${explorer:-/mnt/c/Windows/explorer.exe}"
+if [[ ! -x "$explorer" ]]; then
+    tmux display-message -t "$pane" 'Windows Explorer is unavailable.'
+    exit 1
+fi
+"$explorer" "$target" >/dev/null 2>&1
